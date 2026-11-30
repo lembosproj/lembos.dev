@@ -1,0 +1,97 @@
+---
+title: Move to an external PostgreSQL
+description: Copy a running installation's databases from the simple PostgreSQL to a managed server, and switch to it.
+---
+
+A first install often starts on the simple PostgreSQL. Moving to a managed server later is a copy of four
+databases, `identity`, `orchestrator`, `temporal` and `temporal_visibility`, while the services are stopped, and one
+upgrade. Plan a few minutes without Lembos.
+
+## Before you start
+
+- The server is reachable from the cluster's outbound address, and has a user that may create databases.
+- It allows the extension Temporal needs. On Azure Database for PostgreSQL, add `BTREE_GIN` to `azure.extensions`.
+- It takes enough connections: see [PostgreSQL](/docs/install/dependencies#postgresql) for the count, and
+  `temporal.simple.persistence.maxConns` for a small server.
+- The user's password is in a Secret:
+
+```bash
+kubectl -n lembos create secret generic lembos-postgresql-external --from-file=postgres-password=./password
+```
+
+## 1. Start a helper
+
+A pod with PostgreSQL's tools, which connects to the new server with that password:
+
+```bash
+kubectl -n lembos apply -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: pg-move}
+spec:
+  restartPolicy: Never
+  securityContext: {runAsUser: 999, runAsGroup: 999, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: pg
+      image: docker.io/library/postgres:17.6
+      command: ["sleep", "7200"]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      env:
+        - {name: PGHOST, value: lembos.postgres.database.azure.com}
+        - {name: PGUSER, value: lembos}
+        - {name: PGSSLMODE, value: require}
+        - {name: PGDATABASE, value: postgres}
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: lembos-postgresql-external, key: postgres-password}}
+EOF
+kubectl -n lembos wait --for=condition=Ready pod/pg-move --timeout=180s
+```
+
+The postgres image has no CA bundle, so the copy uses `require`. The services themselves verify the certificate.
+
+## 2. Stop the services
+
+Nothing may write while the databases are copied:
+
+```bash
+for s in identity orchestrator portal worker temporal temporal-ui; do
+  kubectl -n lembos scale deploy/lembos-$s --replicas=0
+done
+```
+
+## 3. Copy each database
+
+One database at a time, not `pg_dumpall`: a managed server's administrator is not a superuser, so roles and owners
+are left behind, and the new user owns everything.
+
+```bash
+for db in identity orchestrator temporal temporal_visibility; do
+  kubectl -n lembos exec pg-move -- psql -c "create database $db"
+  kubectl -n lembos exec lembos-postgresql-0 -- pg_dump -U postgres -Fc -d $db \
+    | kubectl -n lembos exec -i pg-move -- pg_restore --no-owner --no-privileges -d $db
+done
+```
+
+To check the copy, count each table's rows on both servers and compare them; the deploy repository's
+[`scripts/backup-restore.sh`](https://github.com/lembosproj/deploy/blob/main/scripts/backup-restore.sh) has a query
+that does it.
+
+## 4. Switch
+
+```yaml
+postgresql:
+  mode: external
+  external:
+    host: lembos.postgres.database.azure.com
+    username: lembos
+    existingSecret: lembos-postgresql-external
+    sslMode: VerifyFull
+```
+
+```bash
+helm upgrade lembos oci://ghcr.io/lembosproj/charts/lembos --version {{chartVersion}} -n lembos -f values.yaml
+kubectl -n lembos delete pod pg-move
+```
+
+The upgrade starts the services again, on the new server. The simple server's volume stays, so going back is the
+old values and another upgrade, while nothing new was written.

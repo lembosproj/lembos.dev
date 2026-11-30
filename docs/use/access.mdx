@@ -1,0 +1,195 @@
+---
+title: People and access
+description: Users, groups, roles and service accounts.
+---
+
+Find these under **Organization**.
+
+## Users
+
+People join by **invitation**, or from your directory when
+[one is connected](/docs/install/sign-in). Nobody registers themselves.
+
+<Screenshot name="users" ratio={2.9} alt="The users: each person's name, email address and whether they are invited or active." />
+
+## Signing in
+
+People sign in with a password, a passkey, or any [sign-in provider](/docs/install/sign-in) your installation
+has turned on: GitHub, GitLab, Microsoft, Okta, Keycloak and others. Each person manages how from their account
+page: **Account** in the Portal's account menu.
+
+A **passkey** is the strongest of these. It lives on a phone, a laptop or a security key, and signs in with
+the device's fingerprint, face or PIN check, so there is no password to steal and no code to type.
+
+### A code after your password
+
+A password account can add an **authenticator app**: any app that reads QR codes, such as 1Password, Google
+Authenticator or Microsoft Authenticator. On the account page choose **Authenticator app**, scan the code (or
+type the key under it), and enter the six digits the app shows. From then on, signing in with your password
+also asks for a code.
+
+Turning it on shows ten **recovery codes**, once. Keep them somewhere safe, away from your phone: each one
+signs you in once in place of a code. **New recovery codes** on the same sheet replaces them all.
+
+- **Don't ask again on this browser** spares that browser the code for 14 days, unless an operator has set
+  a different period.
+- A wrong code counts towards locking the account, exactly as a wrong password does.
+- Signing in with a passkey never asks for a code: a passkey is already two factors, the device that holds
+  it and the device's own check of you.
+- Signing in through a provider asks for the code too, if your account is managed here and has that provider
+  linked. Accounts managed by a directory use their provider's second factor instead.
+
+### Administrators must have one
+
+Outside a development install, an **Administrator** who signs in with a password must have an authenticator.
+Without one, signing in goes straight to setting it up, and nothing else opens until it is done. Scripts
+cannot sign an administrator in with a password alone either. Operators set the rule with
+`platform.userManagement.secondFactor.requiredForAdministrators` in the chart's values; left unset, it is on
+everywhere but a development install.
+
+### Where you're signed in
+
+You sign in once per browser, and that one sign-in serves every application in it: the Portal, Temporal's
+web UI and your account page. **Sessions** on the account page is a table of every browser signed in to your
+account: which browser, the applications it has opened, how you signed in, from which address, and when it
+was last active.
+
+- **Sign out** next to a browser ends it for your account and every application in it.
+- **Sign out everywhere else** does that for every other browser; you stay signed in on the one you used. Use
+  it after losing a laptop or a phone.
+
+Signing out anywhere is signing that browser out: signing out of the Portal signs you out of your account
+and every other application in the same browser. A Portal session you leave alone for eight hours ends by
+itself.
+
+### Lost your phone?
+
+Sign in with your password and a recovery code. Then, on the account page, open **Authenticator app**, turn
+it off with another recovery code, and set it up again on the new phone. If the phone was signed in to Lembos,
+open **Sessions** and sign out everywhere else too. An administrator who turns it off is
+asked to set it up again at their next sign-in, if they haven't already.
+
+Out of recovery codes too? Nothing on the sign-in page gets round the second factor, because anything that did
+would be the way in for whoever took your phone. Ask whoever operates your installation: clearing it takes
+access to Identity's database.
+
+## Groups
+
+A **group** is a team, a department or a project. Groups nest, and they **own** everything in Lembos:
+every system, component, blueprint, environment and policy has an owning group.
+
+Membership is how people reach things. A member of a group reaches what that group owns, and what every
+group beneath it owns.
+
+<Screenshot name="groups" ratio={2.6} alt="The groups: squads, tribes and the engineering organisation, each with its parent and number of members." />
+
+## Roles
+
+A **role** is a named set of permissions: *may this person do this kind of thing at all?* Lembos ships
+three roles for people:
+
+| Role              | For                                                                                   |
+|-------------------|---------------------------------------------------------------------------------------|
+| **Contributor**   | Product teams: describe software in the catalog, request runs, assemble and promote releases |
+| **Maintainer**    | Platform teams: blueprints, execution targets, environments, placement rules and policies — and approving other people's runs |
+| **Administrator** | Everything a person can do, including managing users, groups, roles and service accounts |
+
+You can create your own roles. See [Built-in roles](/docs/reference/roles) for details.
+
+<Screenshot name="roles" ratio={2.6} alt="The roles: the built-in Administrator, Contributor and Maintainer, and the machine-only roles, each with its permission count." />
+
+Roles and ownership work together: a Contributor can deploy only what their groups own. And
+[policies](/docs/use/governance) add the last check — whether this particular change is allowed now.
+
+## Service accounts
+
+A **service account** is a machine: a CI pipeline, an integration, an agent. It holds roles like a person,
+but is never a member of a group. Instead it is granted reach over named group subtrees explicitly, so it
+does not change when teams are reorganised.
+
+When a service account acts on a person's behalf, it can do only what *both* of them may do.
+
+<Screenshot name="service-accounts" ratio={2.8} alt="The service accounts: the platform's own agents, each with what it does, whether it acts on its own or only for a person, its reach and its status." />
+
+Maintainers and Administrators can see each service account's roles, effective permissions and reach.
+
+Lembos ships with its own service accounts, which run its background work and are only ever narrowed or
+widened in where they reach. An Administrator creates the others: one per CI system or integration, owned
+by the team it serves and reaching what that team owns from the start. The account's page says when
+Identity has confirmed its credential, usually within seconds; a token request made before that is refused.
+From the same page an Administrator assigns roles (the ones a person could hold) and archives the account,
+which revokes everything it holds.
+
+An account proves itself with a **key pair**, the way a GitHub App does. Creating one mints the pair and
+downloads the **private key once**, as a PEM file named after the client id; Lembos keeps only the public
+half, so there is nothing stored to leak and nothing to show again. Put the file where the system that
+will use it can read it, and nowhere else. To rotate, choose **Rotate key** on the account's page: a new
+pair is minted and downloaded while the old keys keep working, so switch the system to the new key and
+then remove the old one from the page. An account in service always keeps at least one key, and holds at
+most five.
+
+One thing is available through the API rather than the Portal: giving an account a public key you generated
+yourself (RSA from 2048 bits or ECDSA on P-256, P-384 or P-521), so the private key never leaves your
+system. There is no shared-secret option for a service account; the platform's own machines authenticate
+with keys too, and the only client secrets Lembos keeps are for its own web applications.
+
+### Obtaining a token
+
+A machine uses the `client_credentials` grant at the Identity Server's token endpoint,
+`https://<identity>/connect/token`, with `scope=platform`, and authenticates with a signed **client
+assertion** rather than a secret:
+
+| Claim or header | Value                                                                             |
+|-----------------|-----------------------------------------------------------------------------------|
+| `typ` (header)  | `client-authentication+jwt`                                                       |
+| `alg` (header)  | `RS256` for an RSA key; `ES256`, `ES384` or `ES512` for ECDSA                     |
+| `kid` (header)  | The key id shown on the account's page: the key's RFC 7638 thumbprint             |
+| `iss` and `sub` | The client id                                                                     |
+| `aud`           | The Identity Server's issuer URL, exactly as it serves it, with no trailing slash |
+| `jti`           | A fresh random id per assertion                                                   |
+| `iat` and `exp` | Now, and a few minutes later — an assertion is single-use and short               |
+
+```bash
+# An RS256 assertion with openssl alone; any JWT library does the same in one call.
+b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+now=$(date +%s)
+header=$(printf '{"alg":"RS256","typ":"client-authentication+jwt","kid":"%s"}' "$KEY_ID" | b64)
+claims=$(printf '{"iss":"%s","sub":"%s","aud":"%s","jti":"%s","iat":%d,"exp":%d}' \
+  "$CLIENT_ID" "$CLIENT_ID" "$ISSUER" "$(uuidgen)" "$now" "$((now + 300))" | b64)
+signature=$(printf '%s.%s' "$header" "$claims" | openssl dgst -sha256 -sign private.pem | b64)
+
+curl -s "$ISSUER/connect/token" \
+  -d grant_type=client_credentials \
+  -d scope=platform \
+  -d client_id="$CLIENT_ID" \
+  -d client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer \
+  -d client_assertion="$header.$claims.$signature"
+```
+
+An ECDSA key signs the same way with `ES256`, `ES384` or `ES512`, but the signature is `r` and `s` side by
+side, not the DER encoding `openssl dgst` writes; a JWT library gets this right without being asked.
+
+The reply's `access_token` is a bearer token for the Orchestrator's API, and `expires_in` says how many
+seconds it lasts. Use it for every call until most of that has passed, then ask for another: the
+platform's own services ask again once four fifths of it are gone. If the API answers `401` anyway, ask
+for a new token once and retry the call; a second `401` is a missing role or reach, not an old token. The
+token endpoint budgets requests per client as well as per address, so a job that asks for a token per
+call, or retries in a tight loop, is told to slow down with a `429` and a `Retry-After`.
+
+A pipeline on GitHub Actions needs none of this: the [publish-artifact action](/docs/use/ci) signs the
+assertion and asks for the token itself, with RSA and ECDSA keys alike.
+
+The Orchestrator budgets what each caller asks of it, too — every caller outside the platform, a service
+account or somebody's script alike:
+
+| Budget        | Per minute, by default                                          | Chart value                                |
+|---------------|-----------------------------------------------------------------|--------------------------------------------|
+| Query cost    | 300,000, summed from each query's cost; a query is at least 100 | `orchestrator.rateLimit.queryCost`         |
+| Changes       | 120, one per mutation field in a request                        | `orchestrator.rateLimit.mutations`         |
+| Subscriptions | 30 opened                                                       | `orchestrator.rateLimit.subscriptionOpens` |
+
+Over one, a request is refused with the error code `RATE_LIMITED` and a `retryAfter` in seconds, and over
+HTTP with a `429` and a `Retry-After`; a request sent as `application/json` gets the same error with a
+`200`. Each replica of the Orchestrator counts for itself. The Portal and the platform's own accounts are not
+budgeted, and an operator can leave an integration they trust out by its client id, in
+`orchestrator.rateLimit.exemptClients`.

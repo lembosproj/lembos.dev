@@ -1,0 +1,224 @@
+---
+title: Sign-in providers
+description: Let people sign in to Lembos with GitHub, GitLab, Microsoft Entra ID, Okta, Keycloak, Auth0, Google, or any OpenID Connect provider, and read your directory from GitHub, GitLab, Entra or Okta.
+---
+
+Lembos does not let people register themselves. An account comes from an invitation or from your directory. A
+sign-in provider is how that person then proves who they are, alongside a password or a passkey.
+
+Each provider is an entry under `platform.integrations.signIn`, keyed by a name. The sign-in page shows the name,
+and every account linked to the provider records it, so choose the name once: renaming an entry unlinks everyone
+who signed in through it. The entry's `type` says which provider it is and what it needs:
+
+| Type       | You give                                                   | Lembos works out                                         |
+|------------|------------------------------------------------------------|----------------------------------------------------------|
+| `GitHub`   | nothing                                                    | GitHub's own sign-in                                     |
+| `GitLab`   | `url`, for a self-managed instance (gitlab.com otherwise)  | the issuer, which is the instance's address              |
+| `Entra`    | `tenantId`                                                 | `https://login.microsoftonline.com/<tenantId>/v2.0`      |
+| `Okta`     | `url`: your Okta org, or one of its authorization servers  | the issuer, which is that address                        |
+| `Keycloak` | `url` and `realm`                                          | `<url>/realms/<realm>`                                   |
+| `Auth0`    | `url`: your tenant's domain                                | the issuer, which is that address                        |
+| `Google`   | nothing                                                    | `https://accounts.google.com`                            |
+| `Generic`  | `issuer`, exactly as its discovery document states it      | nothing: the issuer is all it needs                      |
+
+Every type but GitHub is an OpenID Connect provider. Lembos asks for `openid`, `profile` and `email`; list more
+in `scopes`. People are linked by the provider's `sub` claim, except on Entra, whose `sub` differs per
+application, so Lembos links by `oid` instead. Set `subjectClaim` to name another claim, and `displayName` to
+change the button's label.
+
+Which claims give a person's address and name are chosen per type, and you can rewrite them with `claims`:
+each field is an ordered list, and the first claim present wins. Entra's address, for instance, falls back
+from `email` to `preferred_username` and `upn`, because Entra sends `email` only for a mailbox:
+
+```yaml
+claims:
+  email: [upn]            # replaces the type's own list for this field
+  name: [name, preferred_username]
+```
+
+## 1. Register Lembos with the provider
+
+Create a web application, or OAuth client, at the provider, and give it this redirect, or callback, URL. Use
+the entry's name in lower case:
+
+```text
+https://identity.<your domain>/connect/callback/login/<name>
+```
+
+An entry called `Entra` is called back on `/connect/callback/login/entra`. The provider issues a client id and a
+client secret.
+
+## 2. Give Lembos the entry and its client
+
+```yaml
+platform:
+  integrations:
+    signIn:
+      Entra:
+        enabled: true
+        type: Entra
+        tenantId: 00000000-0000-0000-0000-000000000000
+      Keycloak:
+        enabled: true
+        type: Keycloak
+        url: https://sso.example.com
+        realm: engineering
+
+secrets:
+  signIn:
+    Entra:
+      existingSecret: lembos-entra     # keys: signin-entra-client-id, signin-entra-client-secret
+    Keycloak:
+      clientId: lembos
+      clientSecret: <the client secret>
+```
+
+Each entry's client goes in a Secret you manage, named in `secrets.signIn.<name>.existingSecret`, with the keys
+`signin-<name>-client-id` and `signin-<name>-client-secret` (the name in lower case), or inline.
+
+<Callout type="warn">
+  Leave `trustsEmailVerification` off unless the provider verifies addresses itself. When a provider sends no
+  `email_verified`, Lembos treats the address as unproven and will not link it to an existing account by
+  address. Treating it as proven hands that account to whoever typed the address at the provider.
+</Callout>
+
+## 3. Read your directory (optional)
+
+A directory-sourced Lembos reads who works for you from a directory, and links each person to the sign-in
+provider that directory belongs to. `platform.directory.provider` names that entry, and its type decides which
+directory is read. Lembos reads it over outbound HTTPS only, so nothing has to reach into your network.
+
+`platform.directory.group` says whose members are the roster, and `platform.directory.credential` names the
+installation credential it is read with — declared under `platform.integrations.credentials` like any other:
+
+| Type   | Reads (`group`)                                                  | With (`credential`)                                                                         |
+|--------|------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| GitHub | the organisations listed, comma-separated                        | a `GitHubApp` installed there with read access to members                                   |
+| GitLab | a group by its full path, inherited and invited members included | a `GitLabToken` with `read_api` on the group, and a `url` for a self-managed instance       |
+| Entra  | a group by its object id, nested groups' members included        | an `EntraApp`: its own app registration, granted `GroupMember.Read.All` and `User.Read.All` |
+| Okta   | a group by its name                                              | an `OktaToken`, with its organisation's `url`, that can read the group's users              |
+
+Someone blocked in GitLab, disabled in Entra, or suspended or deprovisioned in Okta is treated as having left. The
+Worker that reads the directory never holds its secret: it asks the Orchestrator for a token on each read, narrowed
+to reading members. The credential's page in the Portal says how the last read went and how many people it listed,
+and **Check** reads it again.
+
+Every sign-in through that provider is asked too, so nobody waits for the next read: a member who has just joined
+gets their account as they sign in, and somebody who has left is refused at their next sign-in, even while the
+directory cannot be read. Each provider answers from the person's own sign-in, set up like this:
+
+| Type   | The sign-in answers with                                                                       |
+|--------|------------------------------------------------------------------------------------------------|
+| GitHub | the person's membership of the organisations; it asks them for `read:org`, which GitHub shows  |
+| GitLab | its `groups` claim, which lets a member in; somebody who left waits for the next read          |
+| Entra  | the `groups` claim: emit security groups from the sign-in's app registration                   |
+| Okta   | the `groups` claim: a groups claim filter that includes the group, and the `groups` scope      |
+
+A sign-in that cannot answer lets an existing account in and leaves a newcomer waiting for the read, so a provider
+not set up this way loses only the speed. Everybody starts with the role `platform.userManagement.defaultRole` names
+— a Viewer unless you say otherwise; see [Built-in roles](/docs/reference/roles).
+
+```yaml
+platform:
+  userManagement:
+    mode: DirectorySourced
+  directory:
+    provider: Entra
+    group: 22222222-2222-2222-2222-222222222222
+    credential: entra-directory
+    roleBindings:
+      33333333-3333-3333-3333-333333333333: Administrator   # a group whose members get a role
+  integrations:
+    signIn:
+      Entra:
+        enabled: true
+        type: Entra
+        tenantId: 00000000-0000-0000-0000-000000000000
+    credentials:
+      entra-directory:
+        type: EntraApp
+        tenantId: 00000000-0000-0000-0000-000000000000
+        appId: 44444444-4444-4444-4444-444444444444   # the directory app's client id
+secrets:
+  credentials:
+    entra-directory:
+      existingSecret: lembos-entra-directory   # key: credential-entra-directory-secret, its client secret
+```
+
+An app registration of its own for the directory, apart from the one people sign in with, keeps each to the
+permissions its job needs.
+
+Which fields give a person's address and name are chosen per directory, and `platform.directory.attributes`
+rewrites them the same way `claims` does, with dotted paths into the directory's record:
+
+```yaml
+platform:
+  directory:
+    attributes:
+      email: [profile.secondEmail]   # an Okta profile field
+```
+
+<Callout type="warn">
+  From the first read, the directory's address replaces the one Lembos holds for each person, an invited person's
+  too, and every email goes there. On Entra that is `mail`, then `userPrincipalName`: somebody without a mailbox gets
+  an address nobody reads. Before you switch `mode` to `DirectorySourced`, give each person a real mailbox in the
+  directory, or point `attributes.email` at a field that holds one.
+</Callout>
+
+### When the directory or its sign-in is wrong
+
+A directory-sourced sign-in page offers only the providers, because the accounts the directory makes have no
+password. The bootstrap administrator keeps theirs, so a wrong provider or directory setting never locks you out:
+sign in with that password at
+
+```text
+https://identity.<your domain>/account/login?local=true
+```
+
+and the Portal is yours while you correct the values and upgrade.
+
+### GitHub
+
+GitHub reads its organisations through a GitHub App owned by the organisation and installed on it, with read
+access to members. The App is a separate credential from the sign-in client:
+
+| Credentials                    | Used for                             |
+|--------------------------------|--------------------------------------|
+| **App ID** and **private key** | Reading your organisation's members  |
+| **Client ID** and **secret**   | Signing people in, as the entry's    |
+
+They are easy to mix up: the client credentials cannot read members.
+
+```yaml
+platform:
+  directory:
+    provider: GitHub
+    group: acme, acme-labs          # the organisations whose members are the roster
+    credential: github-app
+  integrations:
+    credentials:
+      github-app:
+        type: GitHubApp
+        appId: "123456"
+secrets:
+  signIn:
+    GitHub:
+      existingSecret: lembos-github      # keys: signin-github-client-id, signin-github-client-secret
+  credentials:
+    github-app:
+      existingSecret: lembos-github-app  # key: credential-github-app-secret, the App's private key
+```
+
+<Callout type="warn">
+  Membership of **any** listed organisation, or of the directory's group, grants a Lembos account. Choose one
+  whose membership means "works here". A public organisation that accepts outside contributors would hand
+  accounts to strangers.
+</Callout>
+
+## 4. Upgrade
+
+```bash
+helm upgrade lembos oci://ghcr.io/lembosproj/charts/lembos --version {{chartVersion}} -n lembos -f values.yaml
+```
+
+The sign-in page now offers each enabled provider, with its logo where Lembos has one.

@@ -1,0 +1,137 @@
+---
+title: Install with Helm
+description: Put Lembos into your cluster and sign in for the first time.
+---
+
+## Install
+
+Three settings are yours to give. The **domain** every service is published under has a placeholder,
+`lembos.example.com`, to replace. Two have no default at all, and the install refuses to render without them:
+**where your ingress controller runs**, and the **mail relay** that sends invitations, password resets,
+connection codes and notification email. The relay is a credential your installation declares — an
+`SmtpRelay` marked `uses.mail` — whose secret is its login's password, and it sends as `mail.fromAddress`.
+
+```bash
+helm upgrade --install lembos oci://ghcr.io/lembosproj/charts/lembos --version {{chartVersion}} \
+  --namespace lembos --create-namespace \
+  --set global.domain=idp.example.com \
+  --set 'global.forwardedHeaders.knownNetworks={10.244.0.0/16}' \
+  --set-json 'networkPolicy.ingressController.namespaceSelector={"matchLabels":{"kubernetes.io/metadata.name":"ingress-nginx"}}' \
+  --set mail.fromAddress=lembos@example.com \
+  --set platform.integrations.credentials.mail.type=SmtpRelay \
+  --set platform.integrations.credentials.mail.url=smtp://relay.example.com:587 \
+  --set platform.integrations.credentials.mail.username=lembos@example.com \
+  --set platform.integrations.credentials.mail.uses.mail=true \
+  --set platform.integrations.credentials.mail.uses.notifications=true \
+  --set secrets.credentials.mail.secret=<relay password>
+```
+
+Where your ingress controller runs is two settings. `global.forwardedHeaders.knownNetworks` is the pod network it
+runs in: Lembos takes a client's address from the forwarded headers only when they come from there, because sign-in
+rate limiting and the audit log depend on that address. `10.244.0.0/16` is a common pod network; use your cluster's.
+To name the controller's fixed addresses instead, use `knownProxies`. `networkPolicy.ingressController` is its
+namespace, which the network policies admit published traffic from: `ingress-nginx` above, `traefik` for Traefik.
+The install refuses to render without it, because a wrong namespace times out every request with no error.
+
+The relay's `username` has to be a mailbox that can sign in — a group's address cannot — and `mail.fromAddress` an
+address that mailbox may send as: its own, or an alias of it. A real relay refuses the default sender,
+`no-reply@lembos.local`.
+
+Every invitation and password-reset link is a credential, so Lembos reaches the relay over STARTTLS and
+signs in to it, and the install refuses a relay without either. A relay that wants TLS from the first byte
+takes an `smtps://` url. `uses.notifications` offers email as a notification channel; without it, the relay
+still sends invitations, resets and codes, and notifications stay in the inbox — and in Slack or Teams, once you
+declare the app that posts there ([Slack and Teams](/docs/install/chat)). Keep the password out
+of a committed values file with `secrets.credentials.mail.existingSecret` — see
+[Credentials you declare](/docs/install/secrets#credentials-you-declare).
+
+For anything beyond a trial, keep your settings in a values file and pass it with `-f`. The chart's
+[`values.yaml`](https://github.com/lembosproj/deploy/blob/main/charts/lembos/values.yaml) documents every
+setting, and
+[`values-ha.yaml`](https://github.com/lembosproj/deploy/blob/main/charts/lembos/values-ha.yaml) is a
+complete high-available example.
+
+<Callout>
+  Every setting under `platform:` is checked against the platform's own schema. A misspelt or unknown key
+  fails `helm install` instead of being silently ignored.
+</Callout>
+
+## Addresses
+
+Each published service answers at `<service>.<global.domain>` — `portal.idp.example.com` and so on — or at
+its own `host` if you set one. These names matter: sign-in redirects and token issuers are derived from
+them, so they must be the names people's browsers use.
+
+If your ingress answers on a port other than 443, set `global.publicPort`. Every address Lembos derives
+carries it — the token issuer, sign-in redirects, allowed origins — so the ingress must answer on that port
+from inside the cluster too.
+
+The services also call Identity at its **public** address from inside the cluster, so that name must
+resolve there and its certificate must be trusted:
+
+- **Resolution** — public DNS usually handles it. If not, use `global.hostAliases` or a CoreDNS override.
+- **Trust** — a publicly trusted certificate needs nothing. For a private CA, add it with
+  `global.trustedCertificates`.
+
+## Publishing
+
+Turn on `ingress.enabled`, `gateway.enabled`, or both. The chart needs an ingress controller or a Gateway already in
+the cluster, and terminates TLS there. For publicly trusted certificates, let cert-manager issue them: name its issuer
+in the ingresses' annotations, and each host gets a certificate of its own, `<host>-tls`.
+
+```yaml
+ingress:
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+```
+
+One wildcard certificate instead goes in `ingress.tls.secretName`. Three more things need attention:
+
+- **Long-lived connections.** The Portal and the Orchestrator keep WebSockets open for as long as a session
+  lasts. The chart sets an hour-long timeout for ingress-nginx; for other controllers, set the equivalent
+  in `<service>.ingress.annotations`, or `gateway.timeouts` for a Gateway.
+- **More than one Portal replica** needs sticky sessions. `values-ha.yaml` shows the ingress-nginx
+  annotations.
+- **HTTPS behind the ingress.** Each service serves HTTPS itself, with a certificate the setup job issues
+  for its in-cluster names, so the hop from the ingress controller to the service is encrypted too. The
+  chart sets this up for ingress-nginx and for Traefik, and for a Gateway through a `BackendTLSPolicy` per
+  route (Gateway API 1.4 or later). For another controller, add its equivalent to `ingress.annotations`, or
+  run a service mesh and set `listeners.mode: mesh` with `listeners.mesh.name`.
+
+Health checks answer on a management port of their own, which the ingress never routes to, so the public
+addresses do not reveal which dependency is down.
+
+If your ingress controller moves to another network, update `global.forwardedHeaders` (see
+[Install](#install)), or every request seems to come from the controller itself.
+
+## DNS on the node
+
+Where the cluster answers pods' DNS from a cache on each node — AKS LocalDNS, on from AKS 1.37, or NodeLocal
+DNSCache — the network policies have to admit that cache, or every lookup times out. Turn on
+`networkPolicy.dns.nodeLocal`. Its `mode: cidrs` adds the cache's addresses to each policy; under Cilium, which
+treats a node's own address as the host and matches no address rule to it, `mode: cilium` adds one
+CiliumNetworkPolicy to the host instead. AKS's Azure CNI powered by Cilium needs the second:
+
+```yaml
+networkPolicy:
+  dns:
+    nodeLocal:
+      enabled: true
+      mode: cilium
+```
+
+## First sign-in
+
+When every pod is ready, open the Portal and sign in as the bootstrap administrator, `admin@lembos.local`,
+with the password the setup job generated:
+
+```bash
+kubectl -n lembos get secret lembos-secrets -o jsonpath='{.data.identity-admin-password}' | base64 -d; echo
+```
+
+Or set your own beforehand — see [Secrets and keys](/docs/install/secrets).
+
+From there, [invite people or connect a sign-in provider](/docs/install/sign-in), and read [Using Lembos](/docs/use).
+
+On Azure, a Terraform module makes everything this page assumes — the cluster, PostgreSQL, Redis and storage, the
+identities — and one more apply installs the chart: see [Install on Azure](/docs/install/azure).

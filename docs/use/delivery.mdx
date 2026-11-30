@@ -1,0 +1,86 @@
+---
+title: Configure and ship
+description: Component configuration, releases, promotions, runs and drift.
+---
+
+## Configure a component
+
+A component's configuration is its **spec**: the values for the inputs its blueprint asks for, and where
+it should be placed. A spec is versioned with everything else, so the release that ships a version also
+ships its configuration — and a rollback takes the configuration back too.
+
+Values are layered: a common value, overridden per environment, overridden again per slot. A payment
+provider that differs per country is a slot override — not a fork of the component, and not a copy of the
+environment.
+
+A value can be:
+
+- written out literally;
+- read from somewhere else — another resource's connection string, an environment's output;
+- a **secret reference** — a vault path, a key and an optional version. The secret itself never passes
+  through Lembos; the deployment is handed the reference and mounts it.
+
+A component's **Versions** tab lists its spec versions and which one is in force:
+
+<Screenshot name="component-versions" ratio={3.4} alt="A component's spec versions: 1.0.0 published and in force, on blueprint 2.6.0, across two environments with a three-stop release path." />
+
+and its **Distribution** tab shows where it is placed and what each slot is running:
+
+<Screenshot name="component-distribution" ratio={3} alt="A component's distribution: the slots it occupies in each environment, the version deployed to each, and its health." />
+
+## Releases
+
+A **release** is a set of component artifacts that ship together. While it is being assembled you can
+change what is in it; once it is **ready**, its contents freeze.
+
+A release is then **promoted** into one environment after another. A promotion can name specific slots, so
+a rollout across regions is an ordered series of promotions — Germany, a look at the dashboards, then
+France.
+
+<Screenshot name="releases" ratio={2.6} alt="A release that went from the sandbox into production, where it deployed to the eu-west slot first and eu-north second." />
+
+Because every promotion is recorded, *"where was this version tested before production?"* always has an
+answer.
+
+A release that reaches a slot its environment has not built yet waits there and names the slot. The provision that
+builds the slot lets the release go on, and you can give the release up meanwhile. The draft of a spec version warns
+about such a slot before you publish it, and offers to leave that environment out of the version.
+
+A release also takes away what its version no longer names. A placement in a slot or environment the new
+version left is uninstalled by the release — once it has reached that environment where the version still
+runs there, so a move between slots never takes the old one away first — and shown as a "Leaving" stage beside
+the path. The draft says what it leaves before you publish it. A resource is destroyed only as its retention
+allows; one that is protected stays, and the release says so.
+
+## Runs
+
+Every attempt to make something match what was declared is a **run**: one component, resource or
+environment, in one slot, by one tool. A run records its steps, the exact configuration it was given, and
+the policy decisions made about it. If a policy asks for approval, the run waits for someone who may
+approve it — and the person who asked cannot approve their own run.
+
+Runs are durable: a Worker restarting mid-run hands the run to another. An apply cut off partway goes on with what
+is left of its approved plan; a plan that would do anything else asks for approval again. A run that fails can be
+retried, and where it failed because a resource it made earlier is missing from the state, the retry can adopt that
+resource — see [Restarting a node](/docs/run/troubleshooting#restarting-a-node).
+
+## Drift
+
+Lembos keeps what *should* be running and what *is* running as separate facts. When they differ — a
+rollout half-finished, a configuration never deployed, a hand edit to a cluster — the instance shows as
+drifted.
+
+What is running is recorded by runs: each one reports what it found and what it built, so drift is known as
+of the last run that touched the instance. Nothing re-observes on a schedule yet, and nothing acts on drift
+by itself: the next run closes it — a deployment, a rollback, or a release reaching the environment. An
+instance nothing has reported on shows as unobserved, never as in sync.
+
+## Rolling back
+
+A rollback is its own kind of event, not just a deployment of an older version. Policies can tell the two
+apart — a rollback often needs to skip gates a forward deployment must pass.
+
+To roll back, open the earlier rollout you want to return to — on the component's Activity tab, among its releases, in
+the stage it ran in — and choose **Roll back to this**. Lembos requests a run of that rollout's build and spec version
+into the same slot, so the configuration goes back with it, and marks the rollout standing there as rolled back once it
+completes. The run is planned and reviewed like any other.

@@ -1,0 +1,13 @@
+{
+  "name": "lembos.dev",
+  "private": true,
+  "description": "Root of the workspace: every script runs the site in src/frontend.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter frontend dev",
+    "build": "pnpm --filter frontend build",
+    "test": "pnpm build && pnpm --filter frontend test"
+  }
+}

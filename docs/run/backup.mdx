@@ -1,0 +1,60 @@
+---
+title: Backup and restore
+description: Back up an installation that runs the simple PostgreSQL and Redis, and restore it into an empty namespace.
+---
+
+An installation keeps its state in five places. A backup needs all of them, taken while nothing writes:
+
+| What                              | Why it matters                                                              |
+|-----------------------------------|-----------------------------------------------------------------------------|
+| PostgreSQL                        | Every service's database, and Temporal's workflows                          |
+| Redis                             | The Portal's key ring: without it, everyone is signed out                   |
+| The Secrets Helm does not make    | The setup job's keys and passwords, and those you made by hand              |
+| The Orchestrator's transcripts    | Each run's output, on its own volume                                        |
+| The values                        | What the chart is installed with                                            |
+
+A managed PostgreSQL or Redis is backed up by its provider: use its point-in-time restore, and back up the Secrets,
+the transcripts and the values as below.
+
+## The script
+
+The deploy repository's [`scripts/backup-restore.sh`](https://github.com/lembosproj/deploy/blob/main/scripts/backup-restore.sh)
+does both for the simple PostgreSQL and Redis, with `kubectl` and `helm` against the cluster:
+
+```bash
+VERSION={{chartVersion}} ./backup-restore.sh backup ./lembos-backup
+```
+
+It stops every service first, so the backup is consistent, and they stay stopped until you start them:
+
+```bash
+helm upgrade lembos oci://ghcr.io/lembosproj/charts/lembos --version {{chartVersion}} -n lembos -f ./lembos-backup/values.yaml
+```
+
+<Callout type="warn">
+  The backup holds every Secret of the namespace in clear, the sign-in keys and passwords included. Keep it where
+  you keep the cluster's own credentials, and outside the cluster: a backup kept in the cluster goes with it.
+</Callout>
+
+`NS` and `RELEASE` name another namespace or release, and `CHART` another copy of the chart, such as a mirror.
+
+## Restore
+
+The restore goes into a namespace with no Lembos in it, on the same or a new cluster, with the chart version the
+backup was taken with:
+
+```bash
+VERSION={{chartVersion}} ./backup-restore.sh restore ./lembos-backup
+```
+
+It works in this order, which is the one that holds:
+
+1. The Secrets, before anything else, so the setup job keeps them instead of making new ones.
+2. The chart, with the services at no replicas, then Temporal stopped as well.
+3. The PostgreSQL dump. Two errors about the `postgres` role are expected: it cannot drop or create itself.
+4. The Redis snapshot, as the base file of Redis's append-only data, while Redis is stopped.
+5. The transcripts.
+6. The chart again with the backup's values, which starts everything.
+
+Last, it compares each table's row count with the backup's and says whether they match. The counts are taken after
+the services stop, because Temporal's task queue drains while it shuts down.

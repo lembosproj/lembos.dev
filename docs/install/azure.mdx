@@ -1,0 +1,105 @@
+---
+title: Install on Azure
+description: Make the cluster, PostgreSQL, Redis and storage on Azure with Terraform, and install Lembos on them.
+---
+
+The deploy repository has a Terraform module for Azure, released with the chart under the same tag. It makes
+everything the chart needs from Azure and outputs the chart's values for it. Its example,
+[`examples/install`](https://github.com/lembosproj/deploy/tree/main/terraform/azure/examples/install), goes on to
+install the chart and what it needs in the cluster, so one configuration gives a working Portal. Both work with
+Terraform 1.7 or later and OpenTofu 1.8 or later.
+
+## What the module makes
+
+| Resource                               | How                                                                                         |
+|----------------------------------------|---------------------------------------------------------------------------------------------|
+| A virtual network                      | A subnet for the nodes and one for private endpoints                                        |
+| AKS                                    | Azure CNI powered by Cilium, which enforces the chart's network policies; workload identity |
+| Azure Database for PostgreSQL Flexible | PostgreSQL 17, the services' databases, and what Temporal needs                             |
+| Azure Managed Redis                    | `EnterpriseCluster`, `NoEviction`, TLS only                                                 |
+| A storage account                      | The Orchestrator's transcripts and states, signed in with Entra only                        |
+| Two public addresses                   | One for the ingress, one for outbound traffic, so other parties can allow-list it           |
+| Three managed identities               | The cluster's, the Orchestrator's, and the Worker's, which `AzureAmbient` credentials use   |
+
+PostgreSQL, Redis and the storage account have no public access: the services reach them through private endpoints,
+under their usual names, so certificates still verify. `zones` decides most of the cost. Three zones spread the nodes
+and add a PostgreSQL standby and a Redis replica; one zone, or none, has neither. The
+[module's README](https://github.com/lembosproj/deploy/blob/main/terraform/azure/README.md) lists every setting.
+
+```hcl
+module "lembos" {
+  source = "git::https://github.com/lembosproj/deploy.git//terraform/azure?ref=v{{chartVersion}}"
+
+  location = "swedencentral"
+  zones    = ["1", "2", "3"]
+}
+```
+
+The module's `chart_values` output also turns on the [node-local DNS rule](/docs/install/helm#dns-on-the-node) in its
+Cilium form, which AKS 1.37 and later need.
+
+## Install from one configuration
+
+The example adds, in the cluster, cert-manager with a Let's Encrypt issuer, Traefik on the ingress address, KEDA for
+the Worker's scaler, the Secrets for PostgreSQL, Redis and the mail relay, and the chart. With a Cloudflare token it
+also points `*.<domain>` at the ingress address.
+
+Its defaults are the smallest shape: one node, Burstable PostgreSQL and the smallest Redis, which fits the 4 vCPUs
+of a trial subscription and costs about €5 to €6 a day. You need:
+
+- An Azure subscription where you are Owner, and its resource providers registered once — the example's README has
+  the command.
+- A domain, and an SMTP relay.
+- Terraform or OpenTofu. kubectl and helm help afterwards, but the install does not need them.
+
+Then, in a copy of the example:
+
+```bash
+cp terraform.tfvars.example terraform.tfvars
+cp values.example.yaml values.yaml
+```
+
+Edit both, and set at least `platform.userManagement.bootstrapAdmin.email` in `values.yaml`. Put the relay's key, and
+the Cloudflare token if you use one, in `secrets.auto.tfvars`, a file only you can read. Then make everything, the
+cluster first and what runs in it second, in one apply of about 15 to 20 minutes:
+
+```bash
+terraform init
+terraform apply
+```
+
+Without Cloudflare, point `*.<domain>` at the `ingress_ip` output once it is made. `terraform output portal_url`
+gives the Portal's address. The first administrator's password is read with kubectl, so add the cluster to your
+kubeconfig first, as a context named after it, which kubectl and helm use from then on:
+
+```bash
+eval "$(terraform output -raw get_credentials)"
+eval "$(terraform output -raw admin_password)"
+```
+
+The first sign-in asks for an authenticator app.
+
+## The Northwind sample on Azure
+
+`values.example.yaml` shows how to seed the [walkthrough](/docs/walkthrough)'s sample in your own subscription: give
+the Worker's identity Contributor and User Access Administrator in `worker_roles`, and name a region and a Kubernetes
+version in `sampleData.azure`, with the Worker's client id from `terraform output worker_identity`. That id exists
+only once the infrastructure does, and the sample is seeded when the chart is first installed, so install in two
+applies: `terraform apply -target=module.lembos`, then set the id, then `terraform apply`.
+
+The sample's sandbox is published as it is seeded and built at once, on two nodes of its own, with its own
+PostgreSQL and Redis. Production is seeded as a draft and nothing is placed there, because it needs 12 vCPUs, more
+than a trial has in a region. What is built is billed: tear it down in Lembos before you remove the install.
+
+## Change and remove
+
+Change `terraform.tfvars` or `values.yaml` and apply again; `chart = { version = "…" }` moves to another chart
+version. To remove everything, first tear down in Lembos what it built in Azure, which Terraform does not know about,
+then `terraform destroy`, and run it again if it stops before it finishes. Then delete the state and
+`secrets.auto.tfvars`, since the state holds the database's and Redis's passwords, and the cluster's context with
+`kubectl config delete-context <cluster_name>`.
+
+<Callout type="warn">
+  AKS nodes stop their pods at once when they restart, and AKS does not let you change that. Drain a node before you
+  restart it; see [Restarting a node](/docs/run/troubleshooting#restarting-a-node).
+</Callout>

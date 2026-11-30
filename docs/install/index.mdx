@@ -1,0 +1,77 @@
+---
+title: Before you install
+description: What Lembos needs from your cluster, and the shape of an installation.
+---
+
+Lembos installs into Kubernetes with a Helm chart published from the
+[deploy repository](https://github.com/lembosproj/deploy). The chart brings the four Lembos services and,
+unless you supply your own, the three things they depend on.
+
+## What gets installed
+
+| Part             | What it does                                                  | Address                                                           |
+|------------------|---------------------------------------------------------------|-------------------------------------------------------------------|
+| **Portal**       | The web application people use                                | `portal.<your domain>`                                            |
+| **Identity**     | Accounts, sign-in, and the tokens every other service trusts  | `identity.<your domain>`                                          |
+| **Orchestrator** | The platform itself: the model, its rules and its API         | `orchestrator.<your domain>`                                      |
+| **Worker**       | Runs the provisioning and deployment work: Terraform and Helm | not published                                                     |
+| **Setup job**    | Creates every secret and key before anything else starts      | —                                                                 |
+| PostgreSQL       | Each service's database                                       | —                                                                 |
+| Redis            | Sessions and caches                                           | —                                                                 |
+| Temporal         | Durable workflows: every run is retried and recorded          | `temporal.<your domain>`, for Administrators; internal by default |
+
+Two optional parts watch it: Grafana dashboards, and the alerts that mean the platform is not doing its job, as
+rules for Prometheus. Both stay off until you turn them on — [Observability](/docs/run/observability) says how.
+
+## Requirements
+
+| When                                     | You need                                                                                    |
+|------------------------------------------|---------------------------------------------------------------------------------------------|
+| Always                                   | Kubernetes 1.27 or later, and an ingress controller or a Gateway                            |
+| Always, outside a laptop                 | An SMTP relay with a login, over STARTTLS or TLS, for invitations, resets and notifications |
+| High-available PostgreSQL in the cluster | The CloudNativePG operator, 1.25 or later                                                   |
+| Publishing through a Gateway             | The Gateway API CRDs, 1.4 or later                                                          |
+| Autoscaling                              | A metrics server                                                                            |
+| Scaling the Worker on queue length       | KEDA 2.17 or later                                                                          |
+| Alerts as a `PrometheusRule`             | The Prometheus Operator, which kube-prometheus-stack runs                                   |
+
+The chart checks for the operators and CRDs it needs before it renders anything, and names what is
+missing rather than leaving the cluster to reject an unknown resource.
+
+## Versions
+
+What this release runs, what it is tested with, and what it should work with:
+
+| Part        | The chart runs                                | Tested with                                                           | Should work with    |
+|-------------|-----------------------------------------------|-----------------------------------------------------------------------|---------------------|
+| PostgreSQL  | 17.6, in a CloudNativePG cluster too          | 17.6; 18.3 and Azure Database for PostgreSQL 17 as an external server | 14 to 18            |
+| Redis       | 8.2; 8.8 high-available                       | 8.2; 8.6 and Azure Managed Redis 7.4 as an external server            | 7.4 and 8.x         |
+| Temporal    | 1.29; 1.32 high-available                     | 1.29                                                                  | 1.29 to 1.32        |
+| Temporal UI | 2.53.1                                        | 2.53.1                                                                | 2.53.1              |
+| Kubernetes  | —                                             | k3s 1.36; AKS 1.36 and 1.37                                           | 1.27 or later       |
+| Terraform   | 1.16.7, for a blueprint that names no version | 1.16.7, 1.9.5, 1.17.0                                                 | 1.x from 1.9.5      |
+| Helm        | 3.22.1, for a blueprint that names no version | 3.22.1, 3.16.2, 4.3.1                                                 | 3.16 and later, 4.x |
+
+A blueprint names the Terraform or Helm it runs with, and the Worker fetches exactly that release; the defaults
+answer only for one that names none. Each Terraform and Helm listed as tested is fetched and run through the
+Worker's own handling of its output every week. Helm 3.16 supports clusters from 1.28 to 1.31, so a blueprint
+naming it should move to 3.22.1 or 4.3.1 to deploy into a newer one. Under either, a rollout puts back what the chart
+renders, a replica count an autoscaler set included, so a chart under an autoscaler leaves its replicas out.
+
+## Simple or high-available
+
+One setting, `installMode`, decides the shape of the whole installation:
+
+| `installMode`    | Lembos services                                                         | PostgreSQL, Redis, Temporal |
+|------------------|-------------------------------------------------------------------------|-----------------------------|
+| `simple`         | One pod each                                                            | One pod each                |
+| `high-available` | Two each, spread across nodes; the Orchestrator and Worker autoscale    | With failover               |
+
+Each dependency can also be **external** — a managed database, a Redis you already run. A simple install
+can use an external PostgreSQL; a high-available install refuses a simple dependency, because two of
+everything in front of one database pod is still one pod from an outage. See
+[Dependencies](/docs/install/dependencies).
+
+## Next
+
+[Install with Helm](/docs/install/helm).
