@@ -1,0 +1,93 @@
+---
+title: 4. Build the environment
+description: northwind/sandbox, from the landing zone, in the AWS account, with one slot.
+---
+
+## Create it
+
+Under **Platform → Environments**, **New environment**:
+
+| Field       | Value                                                                     |
+|-------------|---------------------------------------------------------------------------|
+| Namespace   | <Copy value="northwind" />                                                |
+| Name        | <Copy value="sandbox" />                                                  |
+| Stage       | **Development**                                                           |
+| Type        | **Shared**                                                                |
+| Owner       | **Platform**                                                              |
+| Description | <Copy plain value="Where anything may be tried, and anything may be broken." /> |
+
+Its first version names what it is built from, and where. On its **Versions** tab, **New version**:
+
+| Field            | Value                                                                              |
+|------------------|------------------------------------------------------------------------------------|
+| Version tag      | <Copy value="1.0.0" />                                                             |
+| Built from       | **aws/landing-zone**                                                               |
+| Execution target | **platform/aws-nonproduction**                                                     |
+| Notes            | <Copy plain value="The sandbox's first: its own network and cluster, and one slot." /> |
+
+<Screenshot name="walkthrough-environment-new-version" alt="The new version sheet for northwind/sandbox: version 1.0.0, built from aws/landing-zone on the execution target platform/aws-nonproduction." />
+
+## Pin its region
+
+Under **Execution targets**, edit the `aws` entry and set **Region** to <Copy value="eu-west-1" />. Every provider block
+in the environment is given it, and the state kept for what runs there is kept in it. Left empty, each slot's `region`
+dimension would decide, and this slot names none.
+
+<Screenshot name="walkthrough-environment-region" alt="The sandbox's aws target entry: platform/aws-nonproduction, its provider pinned to the region eu-west-1." />
+
+## Answer what the landing zone left to it
+
+Open each input, set **How it is answered** to **Value**, and give the value:
+
+| Input                | Value                                                    |
+|----------------------|----------------------------------------------------------|
+| `load_balancing`     | <Copy value="auto_mode" />                               |
+| `cidr_block`         | <Copy value="10.10.0.0/16" />                            |
+| `availability_zones` | <Copy value="2" />                                       |
+| `kubernetes_version` | <Copy value="1.31" />                                    |
+| `ingress_domain`     | <Copy value="sandbox.northwind.dev.localhost" />         |
+
+<Screenshot name="walkthrough-environment-input" alt="The load_balancing input, answered with the value auto_mode." />
+
+`tags` is a map: **Add entry** for each, type its key, then answer it with a value.
+
+| Key                         | Value                    |
+|-----------------------------|--------------------------|
+| <Copy value="environment" /> | <Copy value="sandbox" /> |
+| <Copy value="managed-by" />  | <Copy value="lembos" />  |
+
+Then say what it promised, under **Outputs**:
+
+| Output              | Value                   |
+|---------------------|-------------------------|
+| `tier`              | <Copy value="small" />  |
+| `ingressClass`      | <Copy value="alb" />    |
+| `ingressPortSuffix` | <Copy value=":4480" />  |
+
+## Its slot
+
+Its one slot keeps the name `default`. Edit it, and give it the dimension the landing zone requires: **Add entry**, key
+<Copy value="country" />, value <Copy value="nl" />.
+
+<Screenshot name="walkthrough-environment-slot" alt="The slot sheet: named default, with the dimension country set to nl." />
+
+Then its share of the cluster, the slot input `quota`. Answer each field with a value:
+
+| Field             | Value                  |
+|-------------------|------------------------|
+| `requests_cpu`    | <Copy value="6" />     |
+| `requests_memory` | <Copy value="80Gi" />  |
+| `limits_cpu`      | <Copy value="6" />     |
+| `limits_memory`   | <Copy value="160Gi" /> |
+| `pods`            | <Copy value="40" />    |
+
+A slot that is full refuses the extra pod a rolling update starts, so leave room for one.
+
+<Screenshot name="walkthrough-environment-slot-quota" alt="The default slot's quota: requests_cpu 6, requests_memory 80Gi, limits_cpu 6, limits_memory 160Gi, pods 40." />
+
+## Publish it
+
+**Publish** the version, and its release builds it: the network and the cluster first, then the slot's namespace. It
+takes a few minutes; the next two steps do not need it, so carry on.
+
+<Screenshot name="walkthrough-environment" ratio={1.6} alt="northwind/sandbox: version 1.0.0 deployed on platform/aws-nonproduction, its one slot default healthy, and its outputs under Outputs." />

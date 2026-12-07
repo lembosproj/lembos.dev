@@ -1,0 +1,59 @@
+---
+title: Walkthrough
+description: From an empty quickstart to a service running in its own environment, wired to its cache — nine short steps, all through the Portal, building what the Northwind sample has.
+---
+
+These steps take the [quickstart](/docs/quickstart) from an empty Portal to a service running in an environment of its
+own. Along the way you build what a platform team builds first: the recipe for an environment, the environment, and the
+recipes product teams build on. Then a product team ships on them.
+
+What you build is a slice of [Northwind](https://github.com/lembosproj/northwind), the sample organisation the
+quickstart can also start with: the same blueprints, the same sandbox environment and the same checkout service, with
+the same values.
+
+Everything runs in the quickstart's emulated AWS account, built the way a real account is: every environment is a VPC
+and an EKS cluster of its own, and every cache an ElastiCache cluster.
+
+## What you will have
+
+- a team, **Checkout Squad**, with a new member who accepted her invitation by email;
+- the account registered as an **execution target**;
+- an **environment**, `northwind/sandbox`: its own network and cluster, and one slot;
+- a **cache**, `checkout/checkout-session-cache`, built in that environment from what it says about itself;
+- a **component**, `checkout/cart-service`, released into the environment and told where its cache is — without
+  anybody typing an address.
+
+## The steps
+
+<Cards>
+  <Card title="1. Bring in a team" href="/docs/walkthrough/team" description="Invite a person, and put her in a group." />
+  <Card title="2. Register the account" href="/docs/walkthrough/account" description="The AWS account Lembos builds in, and the role it uses there." />
+  <Card title="3. Write the landing zone" href="/docs/walkthrough/landing-zone" description="The recipe for an environment: a network, a cluster, a namespace per slot." />
+  <Card title="4. Build the environment" href="/docs/walkthrough/environment" description="northwind/sandbox, from the landing zone, with one slot." />
+  <Card title="5. Write the cache recipe" href="/docs/walkthrough/resource-blueprints" description="A Redis that reads what the environment says." />
+  <Card title="6. Write the service recipe" href="/docs/walkthrough/service-blueprint" description="A web service from a container image." />
+  <Card title="7. Fill the catalog" href="/docs/walkthrough/catalog" description="A system, its cache, its component, and a build." />
+  <Card title="8. Build the cache" href="/docs/walkthrough/resources" description="The cache's spec, placed in the slot." />
+  <Card title="9. Release the service" href="/docs/walkthrough/release" description="Wired to its cache, released, and checked in its cluster." />
+</Cards>
+
+Steps 3 to 6 are the platform team's work, done once. Steps 7 to 9 are what every product team does after that.
+
+## Before you start
+
+Start the quickstart with the sample off, as it is by default, and sign in as `admin@dev.localhost`, as
+[the quickstart](/docs/quickstart) describes. Every name the walkthrough uses must still be free, so start from a fresh
+lab.
+
+Each step lists what to enter, sheet by sheet. A value with a copy button beside it is one you type: copy it and paste
+it into the field. A value in **bold** is one you choose from a list.
+
+The modules and charts used throughout are Northwind's, the sample organisation's, published at
+`ghcr.io/lembosproj/northwind`. Every screen in these pages is from a real run.
+
+<Callout title="It runs on its own, too">
+  The walkthrough is also a test. In the [deploy repository](https://github.com/lembosproj/deploy),
+  `aspire/Lembos.Deploy.Walkthrough/run.sh --fresh` (`run.cmd --fresh` on Windows) makes the lab anew, does every
+  step through the Portal, and then checks the result in the environment's cluster. It is how these screenshots are
+  made.
+</Callout>

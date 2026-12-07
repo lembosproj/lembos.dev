@@ -1,0 +1,31 @@
+---
+title: 8. Build the cache
+description: The cache's spec, placed in the sandbox's slot, and built in the account.
+---
+
+First check that `northwind/sandbox` is **Healthy**: the cache is built in its network.
+
+## Declare its spec
+
+A resource is configured by its **spec**. On `checkout/checkout-session-cache`'s **Versions** tab, **Declare a spec**,
+owned by **Checkout Squad**. Then **New version**:
+
+| Field       | Value                                                                                                  |
+|-------------|--------------------------------------------------------------------------------------------------------|
+| Version tag | <Copy value="1.0.0" />                                                                                 |
+| Notes       | <Copy plain value="Where checkout/checkout-session-cache stands: beside the cart, in every slot it runs in." /> |
+
+## Place it
+
+**Add environment**: **northwind/sandbox**, and tick its slot **default**.
+
+<Screenshot name="walkthrough-session-cache-placement" alt="Placing the session cache's spec version 1.0.0: northwind/sandbox, in the default slot." />
+
+There is nothing else to say. Its size comes from the environment's `tier`, and the blueprint answers everything else.
+
+## Publish it
+
+**Publish** the spec version, and its release builds the cache: an ElastiCache replication group in the environment's
+network. It then records where it is.
+
+<Screenshot name="walkthrough-session-cache-deployed" alt="checkout/checkout-session-cache's activity: release 1.0.0, deployed into the slot default." />

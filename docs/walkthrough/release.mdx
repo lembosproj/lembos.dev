@@ -1,0 +1,113 @@
+---
+title: 9. Release the service
+description: Wire cart-service to its cache, give it its settings, release it, and see it running in the environment's cluster.
+---
+
+## Say what it needs
+
+On `checkout/cart-service`'s **Dependencies** tab, **Add dependency**:
+
+| Field    | Value                                |
+|----------|--------------------------------------|
+| Relation | **Needs this to run**                |
+| Type     | **Resource**                         |
+| Target   | **checkout/checkout-session-cache**  |
+
+A component can read only the outputs of a dependency it has declared.
+
+<Screenshot name="walkthrough-component-dependencies" alt="cart-service's dependencies: it needs checkout/checkout-session-cache to run." />
+
+## Write its spec
+
+On its **Versions** tab, **Declare a spec** owned by **Checkout Squad**, then **New version**:
+
+| Field       | Value                                                                                                     |
+|-------------|-----------------------------------------------------------------------------------------------------------|
+| Version tag | <Copy value="1.0.0" />                                                                                    |
+| Notes       | <Copy plain value="What checkout/cart-service needs to run, and what it depends on — in the sandbox." />  |
+
+Place it in **northwind/sandbox**'s **default** slot, as for the cache. Then say what the team decides. Open each
+input and answer it with a **Value**:
+
+| Input      | Value              |
+|------------|--------------------|
+| `replicas` | <Copy value="2" /> |
+
+`config` is a map: **Add entry** for each, type its key, then answer it with a value.
+
+| Key                               | Value                 |
+|-----------------------------------|-----------------------|
+| <Copy value="LOG_LEVEL" />        | <Copy value="info" /> |
+| <Copy value="CART_TTL_MINUTES" /> | <Copy value="30" />   |
+
+<Screenshot name="walkthrough-cart-service-config" alt="The config input, answered with two entries: LOG_LEVEL info and CART_TTL_MINUTES 30." />
+
+## Wire its binding
+
+Edit **resourceBindings**: **Add entry**, key <Copy value="checkoutSessionCache" />. Then answer each of its fields
+with **Dependency**, choosing the dependency and the output it reads:
+
+| Field       | Dependency                           | Output           |
+|-------------|--------------------------------------|------------------|
+| `endpoint`  | **checkout/checkout-session-cache**  | **endpoint**     |
+| `port`      | **checkout/checkout-session-cache**  | **port**         |
+| `secretRef` | **checkout/checkout-session-cache**  | **secret_ref**   |
+
+<Screenshot name="walkthrough-cart-service-bindings" alt="The resourceBindings sheet: checkoutSessionCache's endpoint, port and secretRef, each read from the session cache's outputs." />
+
+## Release it
+
+**Publish** the spec version. On the **Activity** tab, **New release**: artifact `1.0.0`, spec `1.0.0`, and the
+description <Copy plain value="cart-service's first release: build 1.0.0, wired to the session cache." />. Then
+**Create and deploy**.
+
+<Screenshot name="walkthrough-cart-service-new-release" alt="The Create a new release panel: artifact 1.0.0, spec version 1.0.0 in force, and a description." />
+
+The release goes through the spec version's path — one environment, `northwind/sandbox` — and deploys.
+
+<Screenshot name="walkthrough-cart-service-released" ratio={4.4} alt="cart-service's activity: release 1.0.0 with spec 1.0.0, deployed into the slot default." />
+
+## See it in the cluster
+
+Point `kubectl` at the environment's own cluster, which is named after it, and look in the slot's namespace:
+
+<Tabs groupId="shell" persist items={["macOS and Linux", "Windows"]}>
+<Tab value="macOS and Linux">
+
+```bash
+source scripts/lab-env.sh northwind-sandbox
+kubectl -n sandbox-default get pods
+kubectl -n sandbox-default set env deploy/checkout-cart-service-default --list | grep -E '^(CHECKOUT_SESSION_CACHE_|LOG_LEVEL|CART_TTL)'
+```
+
+</Tab>
+<Tab value="Windows">
+
+```bat
+call scripts\lab-env.cmd northwind-sandbox
+kubectl -n sandbox-default get pods
+kubectl -n sandbox-default set env deploy/checkout-cart-service-default --list | findstr /r "^CHECKOUT_SESSION_CACHE_ ^LOG_LEVEL ^CART_TTL"
+```
+
+</Tab>
+</Tabs>
+
+Two replicas are running, and each was told where the cache is — `CHECKOUT_SESSION_CACHE_ENDPOINT`,
+`CHECKOUT_SESSION_CACHE_PORT` and `CHECKOUT_SESSION_CACHE_SECRET_REF` — and given its settings, `LOG_LEVEL` and
+`CART_TTL_MINUTES`. Nobody typed an address. The environment said what it has, the cache said where it is, and the
+binding read it.
+
+This is the cart service the Northwind sample has. With the sample on, it is also placed in production, and its release
+goes from the sandbox to production one stage at a time.
+
+<Callout title="Calling it">
+  The service is published at `http://cart-service-default.sandbox.northwind.dev.localhost:4480`. The emulated account's
+  load balancers do not route to it yet ([floci#10361](https://github.com/floci-io/floci/issues/10361)). In a real
+  account, that address answers.
+</Callout>
+
+## Next
+
+- [Concepts](/docs/concepts): the model behind what you just built.
+- [Environments](/docs/use/environments): slots and waves.
+- [Configure and ship](/docs/use/delivery): specs, releases and promotions in depth.

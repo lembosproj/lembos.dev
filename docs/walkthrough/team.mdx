@@ -1,0 +1,39 @@
+---
+title: 1. Bring in a team
+description: Invite a person by email, and make a group that will own the team's work.
+---
+
+## Invite a person
+
+Under **Organization → Users**, **Invite user** creates the person. The account is theirs to activate.
+
+| Field       | Value                                     |
+|-------------|-------------------------------------------|
+| Name        | <Copy value="Ada Lovelace" />             |
+| Email       | <Copy value="ada@northwind.example" />    |
+| Description | <Copy plain value="Checkout engineer." /> |
+
+<Screenshot name="walkthrough-invite" alt="The Invite user sheet: Ada Lovelace, ada@northwind.example, described as a checkout engineer." />
+
+The invitation lands in the quickstart's mail catcher, the `mailpit` resource in the Aspire dashboard. Nothing leaves
+your machine.
+
+<Screenshot name="walkthrough-invite-email" ratio={2.28} address="localhost — MailPit" alt="The invitation email to ada@northwind.example, welcoming Ada Lovelace, with a button to accept the invitation and set up her account." />
+
+Its link opens Identity, where she sets her password and the account becomes active.
+
+<Screenshot name="walkthrough-accept-invite" ratio={1.1} address="identity.dev.localhost" alt="Identity's Accept Invite page: Welcome, Ada Lovelace — set a password and confirm it to activate the account." />
+
+## Make the group
+
+Under **Organization → Groups**, **New group**:
+
+| Field       | Value                                                                          |
+|-------------|--------------------------------------------------------------------------------|
+| Name        | <Copy value="Checkout Squad" />                                                |
+| Description | <Copy plain value="Owns the storefront's checkout: the cart and the payment flow." /> |
+
+Then, on its **Members** tab, **Add member** twice: **Ada Lovelace**, and yourself, **Global Admin**. A group owns what
+its members build, and you act for the squad for the rest of the walkthrough.
+
+<Screenshot name="walkthrough-group-members" ratio={3.9} alt="Checkout Squad's members: Ada Lovelace and Global Admin, both active." />

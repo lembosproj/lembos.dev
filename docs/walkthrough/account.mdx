@@ -1,0 +1,42 @@
+---
+title: 2. Register the account
+description: Register the AWS account Lembos builds in as an execution target, reached as a role in it.
+---
+
+Lembos builds and deploys into **execution targets**: the cloud accounts and clusters it holds a credential for. Here
+the target is the quickstart's AWS account.
+
+## Register it
+
+Under **Platform → Execution targets**, **Register target**:
+
+| Field      | Value                                                 |
+|------------|-------------------------------------------------------|
+| Namespace  | <Copy value="platform" />                             |
+| Name       | <Copy value="aws-nonproduction" />                    |
+| Type       | **AWS account**                                       |
+| Account id | <Copy value="000000000000" />, the emulated account's |
+| Owner      | **Platform**                                          |
+| Credential | **New credential…**                                   |
+
+The new credential, in the same sheet:
+
+| Field              | Value                                                             |
+|--------------------|-------------------------------------------------------------------|
+| Namespace          | <Copy value="platform" />                                         |
+| Name               | <Copy value="aws-role" />                                         |
+| Authenticates with | **Role**                                                          |
+| Role ARN           | <Copy value="arn:aws:iam::000000000000:role/lembos-quickstart" /> |
+| Description        | <Copy plain value="The account the lab's emulator plays. Non-production work lands here: the sandbox is built in it." /> |
+
+The install made that role for the platform. There is no key to store: the platform assumes the role with its own
+identity, and the role's trust policy is what lets it in. Leave **State bucket** empty, and one is made on first use for
+the state of everything built in the account. Any other target Platform owns can name the same credential later.
+
+<Screenshot name="walkthrough-register-target" alt="The Register execution target sheet: owned by Platform, with a new credential platform/aws-role that authenticates with the role arn:aws:iam::000000000000:role/lembos-quickstart." />
+
+## It is checked at once
+
+**Register**, and the platform assumes the role and says whether it got in.
+
+<Screenshot name="walkthrough-target" ratio={2} alt="platform/aws-nonproduction, an AWS account, reachable as of just now: account 000000000000, its state bucket made on first use, reached through platform/aws-role." />

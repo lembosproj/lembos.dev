@@ -1,0 +1,76 @@
+---
+title: 5. Write the cache recipe
+description: aws/redis — a cache that reads what the environment says about itself.
+---
+
+`aws/redis` is a **Resource** blueprint: an ElastiCache replication group in the environment's network.
+
+## Create it
+
+Under **Platform → Blueprints**, **New blueprint**:
+
+| Field       | Value                                                                   |
+|-------------|-------------------------------------------------------------------------|
+| Namespace   | <Copy value="aws" />                                                    |
+| Name        | <Copy value="redis" />                                                  |
+| Type        | **Resource**                                                            |
+| Tool        | **OpenTofu**                                                            |
+| Owner       | **Platform**                                                            |
+| Description | <Copy plain value="A managed Redis instance, sized from a t-shirt class." /> |
+
+## Version 1.0.0
+
+On its **Versions** tab, **New version**, tag <Copy value="1.0.0" />, notes
+<Copy plain value="Northwind's aws/redis module 1.0.0." />. Then:
+
+- **The artifact**, then **Check and save**:
+
+  | Field    | Value                                             |
+  |----------|---------------------------------------------------|
+  | Source   | **OCI registry**                                  |
+  | Registry | <Copy value="ghcr.io" />                          |
+  | Image    | <Copy value="lembosproj/northwind/modules/aws/redis" /> |
+  | Tag      | <Copy value="1.0.0" />                            |
+
+- **Applying it**: **State** **S3**, so its state is kept in the account's own bucket, under the target key
+  <Copy value="aws" /> (**Keeps state under**). Then **Pin a tool version** and pick <Copy value="1.13.9" />. The
+  platform keeps state for any module, so a blueprint chooses where its own is kept.
+
+## Runs on the landing zone
+
+Under **Runs on**, tick **aws/landing-zone**. That is what lets it read the landing zone's outputs, and what keeps it
+out of any environment that has no network for it.
+
+<Screenshot name="walkthrough-redis-runs-on" alt="The Runs on sheet for aws/redis 1.0.0: aws/landing-zone chosen." />
+
+## Who answers each input
+
+**Import inputs and outputs**. Then the blueprint answers who and where the cache is, and fixes what is the same for
+every one:
+
+| Input            | Who provides it | What the blueprint answers                                   |
+|------------------|-----------------|--------------------------------------------------------------|
+| `name`           | **Blueprint**   | **Reference** <Copy value="resource.qualifiedName" />        |
+| `environment`    | **Blueprint**   | **Reference** <Copy value="environment.qualifiedName" />     |
+| `slot`           | **Blueprint**   | **Reference** <Copy value="environment.slot.name" />         |
+| `size_class`     | **Spec**        | **Reference** <Copy value="environment.outputs.tier" />, unless the spec says otherwise |
+| `tags`           | **Blueprint**   | **Fixed value**: **Add entry**, key <Copy value="managed-by" />, value <Copy value="lembos" /> |
+| `engine_version` | **Blueprint**   | **Fixed value** <Copy value="7.1" />                         |
+
+<Screenshot name="walkthrough-redis-input-size-class" alt="The size_class input: left to the spec, which reads environment.outputs.tier unless it says otherwise." />
+
+The module's outputs — where the cache is, its port, and where its credential is kept — come with the import.
+
+## A change no one made
+
+ElastiCache writes the replication group with no user groups and reads it back with an empty list of them, so a drift
+check would report that change every time. Under **Drift**, add:
+
+| Field         | Value                                                |
+|---------------|------------------------------------------------------|
+| Resource type | <Copy value="aws_elasticache_replication_group" />   |
+| Attributes    | <Copy value="user_group_ids" />                      |
+
+## Publish it
+
+<Screenshot name="walkthrough-redis-published" alt="aws/redis 1.0.0 published and current: its module from ghcr.io, OpenTofu 1.13.9, its inputs with tags managed-by lembos and engine_version 7.1, and the module's outputs." />

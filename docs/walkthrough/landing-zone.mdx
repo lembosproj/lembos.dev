@@ -1,0 +1,146 @@
+---
+title: 3. Write the landing zone
+description: The environment blueprint — a network and an EKS cluster for the environment, and a namespace for each slot.
+---
+
+A **blueprint** is a versioned recipe. An **environment blueprint** builds an environment, at two levels: one shared by
+the whole environment, and one built again for every **slot** — a region, a market, a tenant.
+
+## Create it
+
+Under **Platform → Blueprints**, **New blueprint**:
+
+| Field       | Value                                                                                                         |
+|-------------|---------------------------------------------------------------------------------------------------------------|
+| Namespace   | <Copy value="aws" />                                                                                          |
+| Name        | <Copy value="landing-zone" />                                                                                 |
+| Type        | **Environment**                                                                                               |
+| Tool        | **Terraform**                                                                                                 |
+| Owner       | **Platform**                                                                                                  |
+| Description | <Copy plain value="An environment on AWS: VPC, subnets, IAM, EKS, load balancer and DNS, with a namespace per slot." /> |
+
+<Screenshot name="walkthrough-new-landing-zone" alt="The New blueprint sheet: aws/landing-zone, an Environment blueprint applied with Terraform, owned by Platform." />
+
+## Version 1.1.1: what it builds
+
+On its **Versions** tab, **New version**:
+
+| Field       | Value                                                                                       |
+|-------------|---------------------------------------------------------------------------------------------|
+| Version tag | <Copy value="1.1.1" />                                                                      |
+| Notes       | <Copy plain value="Northwind's aws/landing-zone module 1.1.1, with aws/namespace 1.0.0 at each slot." /> |
+
+Then fill in its sections, each from its own **Edit**:
+
+- **The artifact**: Northwind's landing zone module, which builds a VPC and an EKS cluster in Auto Mode. **Check and
+  save** waits while the platform fetches it.
+
+  | Field    | Value                                                    |
+  |----------|----------------------------------------------------------|
+  | Source   | **OCI registry**                                         |
+  | Registry | <Copy value="ghcr.io" />                                 |
+  | Image    | <Copy value="lembosproj/northwind/modules/aws/landing-zone" /> |
+  | Tag      | <Copy value="1.1.1" />                                   |
+
+- **Applying it**: Terraform, with **Pin a tool version** on and <Copy value="1.9.5" /> picked, so the recipe applies
+  the same way a year from now.
+- **The slot level**: turn on **Each slot builds something of its own**, and save. Its artifact is the namespace
+  module, which gives each slot a namespace in the cluster, with its own quota and labels; then its **Terraform
+  version** is <Copy value="1.9.5" />.
+
+  | Field    | Value                                                 |
+  |----------|-------------------------------------------------------|
+  | Source   | **OCI registry**                                      |
+  | Registry | <Copy value="ghcr.io" />                              |
+  | Image    | <Copy value="lembosproj/northwind/modules/aws/namespace" /> |
+  | Tag      | <Copy value="1.0.0" />                                |
+
+<Screenshot name="walkthrough-landing-zone-slot-source" alt="The slot level's source: Northwind's aws/namespace module, version 1.0.0." />
+
+**Import inputs and outputs**, on each level, reads that level's module: its variables and its outputs.
+
+## What every slot must say
+
+Under **Dimensions**, add one that every slot must name:
+
+| Field       | Value                                                                           |
+|-------------|---------------------------------------------------------------------------------|
+| Dimension   | <Copy value="country" />                                                        |
+| Description | <Copy plain value="The market the slot serves, read by what is deployed into it." /> |
+
+An environment version built on this one is refused at publish if a slot does not name it, and the slot's namespace is
+labelled with it.
+
+<Screenshot name="walkthrough-landing-zone-dimension" alt="Adding the dimension country: the market the slot serves, read by what is deployed into it." />
+
+## Who answers each input
+
+The blueprint answers what the platform knows, and leaves the rest to each environment. Open each input, choose who
+provides it, and for the blueprint's own, what it answers.
+
+At the environment level:
+
+| Input                | Who provides it | What the blueprint answers                          |
+|----------------------|-----------------|-----------------------------------------------------|
+| `name`               | **Blueprint**   | **Reference** <Copy value="environment.qualifiedName" /> |
+| `stage`              | **Blueprint**   | **Reference** <Copy value="environment.stage" />    |
+| `irsa_enabled`       | **Blueprint**   | **Reference** <Copy value="target.supportsWorkloadIdentity" /> |
+| `cidr_block`         | **Environment** |                                                     |
+| `availability_zones` | **Environment** |                                                     |
+| `kubernetes_version` | **Environment** |                                                     |
+| `load_balancing`     | **Environment** |                                                     |
+| `ingress_domain`     | **Environment** |                                                     |
+| `tags`               | **Environment** | — answered **Whole**                                |
+
+At the slot level, the namespace is made in the cluster the environment level built, so where that cluster is comes from
+the environment's outputs and is never typed:
+
+| Input                | Who provides it | What the blueprint answers                                          |
+|----------------------|-----------------|---------------------------------------------------------------------|
+| `cluster_name`       | **Blueprint**   | **Reference** <Copy value="environment.outputs.cluster_name" />     |
+| `cluster_endpoint`   | **Blueprint**   | **Reference** <Copy value="environment.outputs.cluster_endpoint" /> |
+| `cluster_ca`         | **Blueprint**   | **Reference** <Copy value="environment.outputs.cluster_ca" />       |
+| `stage`              | **Blueprint**   | **Reference** <Copy value="environment.stage" />                    |
+| `name`               | **Blueprint**   | **Template** <Copy value="{{ environment.name }}-{{ environment.slot.name }}" /> |
+| `labels`             | **Blueprint**   | **Derived** **slotDimensions** — answered **Whole**                 |
+| `quota`              | **Environment** | — answered **Whole**                                                |
+| `allowed_namespaces` | **Environment** |                                                                     |
+
+<Screenshot name="walkthrough-landing-zone-slot-input-name" alt="The slot level's name input, a string matching ^[a-z-]+$: provided by the Blueprint, as the template environment.name, a dash, environment.slot.name." />
+
+## What it promises
+
+Then what every environment built from it says about itself, for whatever runs there to read. Under **Outputs**, add
+each with **Publisher** set to **Environment**:
+
+| Name                                  | Description                                                                                    |
+|---------------------------------------|------------------------------------------------------------------------------------------------|
+| <Copy value="tier" />                 | <Copy plain value="The size class workloads here run at." />                                   |
+| <Copy value="ingressClass" />         | <Copy plain value="The class the load balancer controller answers to." />                      |
+| <Copy value="ingressPortSuffix" />    | <Copy plain value="Appended to a component's host in its address: ':4480', or empty on port 80." /> |
+
+<Screenshot name="walkthrough-landing-zone-declared-output" alt="Declaring the output tier, which each environment says." />
+
+## A target for each slot
+
+**Generate a target** makes each slot's namespace an execution target of its own. That is what services and charts are
+later deployed to.
+
+| Field                  | Value                                                         |
+|------------------------|---------------------------------------------------------------|
+| Target                 | **Kubernetes cluster**                                        |
+| Level                  | **Slot**                                                      |
+| Reached by             | **EksIamTokenExchange**                                       |
+| `serverUrl`            | <Copy value="environment.outputs.cluster_endpoint" />         |
+| `certificateAuthority` | <Copy value="environment.outputs.cluster_ca" />               |
+| `clusterName`          | <Copy value="environment.outputs.cluster_name" />             |
+| `region`               | <Copy value="environment.outputs.region" />                   |
+| `namespace`            | <Copy value="outputs.namespace" />                            |
+
+<Screenshot name="walkthrough-landing-zone-generated-target" alt="The generated target: a Kubernetes cluster at slot level, reached by EKS IAM token exchange, its server URL, certificate, cluster name and region read from the environment's outputs, and its namespace from the slot's." />
+
+## Publish it
+
+**Publish** the version. Its content is frozen; a correction later means another version.
+
+<Screenshot name="walkthrough-landing-zone-published" alt="aws/landing-zone 1.1.1, published and current: its module from ghcr.io, Terraform 1.9.5, and its inputs — name, stage and irsa_enabled answered by the blueprint, the network, Kubernetes version, domain and load balancing left to the environment." />

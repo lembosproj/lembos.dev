@@ -1,0 +1,18 @@
+{
+  "title": "Walkthrough",
+  "pages": [
+    "index",
+    "---Getting ready---",
+    "team",
+    "account",
+    "---The platform team's recipes---",
+    "landing-zone",
+    "environment",
+    "resource-blueprints",
+    "service-blueprint",
+    "---Shipping a service---",
+    "catalog",
+    "resources",
+    "release"
+  ]
+}

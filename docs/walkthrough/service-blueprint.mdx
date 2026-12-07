@@ -1,0 +1,82 @@
+---
+title: 6. Write the service recipe
+description: kubernetes/service — a web service from a container image, published the way its environment says.
+---
+
+## Create it
+
+Under **Platform → Blueprints**, **New blueprint**:
+
+| Field       | Value                                                                                     |
+|-------------|-------------------------------------------------------------------------------------------|
+| Namespace   | <Copy value="kubernetes" />                                                               |
+| Name        | <Copy value="service" />                                                                  |
+| Type        | **Component**                                                                             |
+| Tool        | **Helm**                                                                                  |
+| Owner       | **Platform**                                                                              |
+| Description | <Copy plain value="The golden path for an HTTP service: deployment, service, ingress, autoscaler." /> |
+
+## Version 1.0.0
+
+On its **Versions** tab, **New version**, tag <Copy value="1.0.0" />, notes
+<Copy plain value="Northwind's service chart 1.0.0." />. Then:
+
+- **The artifact**, then **Check and save**:
+
+  | Field    | Value                                         |
+  |----------|-----------------------------------------------|
+  | Source   | **OCI registry**                              |
+  | Registry | <Copy value="ghcr.io" />                      |
+  | Image    | <Copy value="lembosproj/northwind/charts/service" /> |
+  | Tag      | <Copy value="1.0.0" />                        |
+
+- **Applying it**: **Pin a tool version** and pick Helm <Copy value="3.16.2" />.
+- **Runs on**: like the cache, tick **aws/landing-zone**.
+
+## The platform's inputs
+
+**Import inputs and outputs**. Most of the chart's inputs are the team's to set. The blueprint answers the ones that
+belong to the platform. `lembos`, `image` and `ingress` are objects: choose **Per property**, then answer each property.
+
+| Input       | Property      | Who provides it | What the blueprint answers                                  |
+|-------------|---------------|-----------------|-------------------------------------------------------------|
+| `lembos`    | `component`   | **Blueprint**   | **Reference** <Copy value="component.qualifiedName" />      |
+|             | `environment` | **Blueprint**   | **Reference** <Copy value="environment.name" />             |
+|             | `slot`        | **Blueprint**   | **Reference** <Copy value="environment.slot.name" />        |
+| `image`     | `repository`  | **Blueprint**   | **Reference** <Copy value="artifact.repository" />          |
+|             | `tag`         | **Blueprint**   | **Reference** <Copy value="artifact.tag" />                 |
+|             | `digest`      | **Blueprint**   | **Reference** <Copy value="artifact.digest" />              |
+| `sizeClass` |               | **Spec**        | **Reference** <Copy value="environment.outputs.tier" />     |
+| `ingress`   | `className`   | **Spec**        | **Reference** <Copy value="environment.outputs.ingressClass" /> |
+|             | `host`        | **Spec**        | **Template** <Copy value="{{ component.name }}-{{ environment.slot.name }}.{{ environment.outputs.ingress_domain }}" /> |
+
+Where the spec provides it, the blueprint's answer is a default the spec may change. The host names the slot, so two
+slots of one environment, which share its domain, never answer for each other.
+
+<Screenshot name="walkthrough-service-input-ingress" alt="The ingress input, answered per property: host, provided by the spec, defaults to a template of the component's name, the slot's name and the environment's ingress domain." />
+
+## Where it is reached
+
+It publishes where it is reached, so a component that calls it reads the address rather than builds it. Under
+**Outputs**, add each:
+
+| Name                              | Publisher        | Value                                                                                          | Description |
+|-----------------------------------|------------------|------------------------------------------------------------------------------------------------|-------------|
+| <Copy value="serviceName" />      | **Template**     | <Copy value="{{ component.namespace }}-{{ component.name }}-{{ environment.slot.name }}" />    | <Copy plain value="The Service the chart installs." /> |
+| <Copy value="clusterEndpoint" />  | **Template**     | <Copy value="{{ component.namespace }}-{{ component.name }}-{{ environment.slot.name }}.{{ release.namespace }}.svc.cluster.local" /> | <Copy plain value="The service's in-cluster DNS name." /> |
+| <Copy value="ingressHost" />      | **Reference**    | <Copy value="values.ingress.host" />                                                           | <Copy plain value="Absent when no port is public." /> |
+| <Copy value="url" />              | **Template**     | <Copy value="http://{{ values.ingress.host }}{{ environment.outputs.ingressPortSuffix }}" />   | <Copy plain value="The address it answers at from outside. Absent when no port is public." /> |
+| <Copy value="clusterIp" />        | **Object field** | see below                                                                                      | <Copy plain value="The service's address inside the cluster, as Kubernetes gave it." /> |
+
+`clusterIp` is read from the Service once it is installed:
+
+| Field       | Value                                                                                    |
+|-------------|------------------------------------------------------------------------------------------|
+| API version | <Copy value="v1" />                                                                      |
+| Kind        | <Copy value="Service" />                                                                 |
+| Object name | <Copy value="{{ component.namespace }}-{{ component.name }}-{{ environment.slot.name }}" /> |
+| Field path  | <Copy value=".spec.clusterIP" />                                                         |
+
+## Publish it
+
+<Screenshot name="walkthrough-service-published" alt="kubernetes/service 1.0.0 published: its chart, Helm 3.16.2, the platform's inputs answered and the team's left to the spec." />

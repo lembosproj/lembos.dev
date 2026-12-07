@@ -1,0 +1,59 @@
+---
+title: 7. Fill the catalog
+description: Checkout Squad's system, the cache it keeps, the service, and the service's build.
+---
+
+From here on, you work as **Checkout Squad**: everything below is owned by it.
+
+## The system and its parts
+
+Under **Workspace → Software systems**, **New software system**:
+
+| Field       | Value                                                                                |
+|-------------|--------------------------------------------------------------------------------------|
+| Namespace   | <Copy value="checkout" />                                                            |
+| Name        | <Copy value="checkout-experience" />                                                 |
+| Owner       | **Checkout Squad**                                                                   |
+| Description | <Copy plain value="The basket, the funnel, and the front end a customer actually sees." /> |
+
+Under **Workspace → Resources**, **New resource**:
+
+| Field           | Value                                                                                   |
+|-----------------|-----------------------------------------------------------------------------------------|
+| Namespace       | <Copy value="checkout" />                                                               |
+| Name            | <Copy value="checkout-session-cache" />                                                 |
+| Owner           | **Checkout Squad**                                                                      |
+| Software system | **checkout/checkout-experience**                                                        |
+| Blueprint       | **aws/redis**                                                                           |
+| Description     | <Copy plain value="In-flight baskets and funnel state. Loss is survivable; latency is not." /> |
+
+Under **Workspace → Components**, **New component**:
+
+| Field           | Value                                                  |
+|-----------------|--------------------------------------------------------|
+| Namespace       | <Copy value="checkout" />                              |
+| Name            | <Copy value="cart-service" />                          |
+| Owner           | **Checkout Squad**                                     |
+| Software system | **checkout/checkout-experience**                       |
+| Blueprint       | **kubernetes/service**                                 |
+| Description     | <Copy plain value="Holds baskets between visits." />   |
+
+<Screenshot name="walkthrough-new-component" alt="The New component sheet: checkout/cart-service, owned by Checkout Squad, in the checkout-experience system, built from kubernetes/service." />
+
+## A build
+
+A component ships **builds**, which Lembos calls artifacts. A pipeline records one when it builds it; here you record
+Northwind's cart-service image by hand. Under **Platform → Artifacts**, **Publish artifact**:
+
+| Field             | Value                                                                                   |
+|-------------------|-----------------------------------------------------------------------------------------|
+| Component         | **checkout/cart-service**                                                               |
+| Repository        | <Copy value="ghcr.io/lembosproj/northwind/apps/cart-service" />                         |
+| Tag               | <Copy value="1.0.0" />                                                                  |
+| Digest            | <Copy value="sha256:d3ea9f077f81517230888d59170543cffb3d27db75012be66f4d84059c007fe7" /> |
+| Source repository | <Copy value="https://github.com/lembosproj/northwind" />                                |
+| Commit            | <Copy value="97d9e98f46bfd6b9bfaf059856dc6273293259fc" />                               |
+| Ref               | <Copy value="apps/v1.0.0" />                                                            |
+| Owner             | **Checkout Squad**                                                                      |
+
+<Screenshot name="walkthrough-publish-artifact" alt="The Publish artifact sheet: an OCI image for checkout/cart-service, ghcr.io/lembosproj/northwind/apps/cart-service, tag 1.0.0, with its digest and source commit." />

@@ -3,6 +3,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx"
 import type { MDXComponents } from "mdx/types"
 
 import { Releases } from "@/components/releases"
+import { CopyValue } from "@/components/site/copy-value"
 import { PortalShot } from "@/components/site/portal-shot"
 
 /**
@@ -37,6 +38,7 @@ function Screenshot({
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    Copy: CopyValue,
     Releases,
     Screenshot,
     Tab,
