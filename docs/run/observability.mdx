@@ -22,16 +22,20 @@ the endpoint's port.
 
 ## Dashboards
 
-The chart ships three Grafana dashboards:
+The chart ships six Grafana dashboards. Start from the first: it links to each of the others.
 
-| Dashboard             | What it answers                                                                                             |
-|-----------------------|-------------------------------------------------------------------------------------------------------------|
-| **Lembos — Platform** | Is the platform healthy? Requests, errors and latency per service, pods, the Worker's scaling, logs, traces |
-| **Lembos — Service**  | Where is one service spending its time? Each route, its pods, its runtime, its logs and traces              |
-| **Lembos — Temporal** | Is Temporal keeping up? Requests and errors, persistence latency, task queue backlog                        |
+| Dashboard                 | What it answers                                                                                                                                   |
+|---------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Lembos — All platform** | Is the platform healthy? Alerts firing, each service's few numbers, requests by service, workflows, restarts                                      |
+| **Lembos — Orchestrator** | What is it doing? Requests, commands and queries, the workflows it starts, and its dependencies: Temporal, the database, Identity, object storage |
+| **Lembos — Identity**     | Are people and services signing in? Sign-ins, tokens, account changes, rate limiting, and its dependencies                                        |
+| **Lembos — Portal**       | Is it responsive? Open sessions, event handling and render time, and its calls to the Orchestrator and Identity                                   |
+| **Lembos — Worker**       | Is it keeping up? Each step's duration and outcome, work waiting on its queues, its sweeps, its pods and volumes                                  |
+| **Lembos — Temporal**     | Is Temporal keeping up? Requests and errors, task queue backlog, persistence latency, workflow outcomes                                           |
 
-If your Grafana runs the dashboard sidecar — kube-prometheus-stack and the Grafana chart both do — let the
-chart install them:
+Each service's dashboard ends with its pods, with restarts and what they ended as, its runtime, and its logs, which
+you can filter by level and search. If your Grafana runs the dashboard sidecar — kube-prometheus-stack and the
+Grafana chart both do — let the chart install them:
 
 ```yaml
 grafanaDashboards:
@@ -40,20 +44,31 @@ grafanaDashboards:
 ```
 
 Without a sidecar, import the JSON files from the chart's
-[`dashboards/`](https://github.com/lembosproj/deploy/tree/main/charts/lembos/dashboards) as they are. Each
-asks for its metrics, logs and traces data sources on import, so it assumes none of your names.
+[`dashboards/`](https://github.com/lembosproj/deploy/tree/main/charts/lembos/dashboards) as they are, and keep their
+uids: the first dashboard links to the others by them. Each asks for its metrics, logs and traces data sources on
+import, so it assumes none of your names.
 
-## What the dashboards expect
+## Your own observability stack
 
-They read what an OpenTelemetry pipeline produces with three common backends:
+The [AWS](https://github.com/lembosproj/deploy/tree/main/terraform/aws/examples/install) and
+[Azure](https://github.com/lembosproj/deploy/tree/main/terraform/azure/examples/install) install examples install a
+whole stack in the cluster when `observability` is on: two collectors, Prometheus, Loki, Tempo and Grafana, with
+the dashboards and alerts. To report to a stack you already run instead, it needs these pieces:
 
-| Signal  | Backend    | What it needs                                                                            |
-|---------|------------|------------------------------------------------------------------------------------------|
-| Metrics | Prometheus | OTLP ingestion, with the service and Kubernetes resource attributes promoted to labels   |
-| Logs    | Loki 3     | OTLP ingestion                                                                           |
-| Traces  | Tempo      | Its metrics generator, writing the service graph and span metrics to the same Prometheus |
+| Piece         | What it needs                                                                                                                                                                                          |
+|---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The collector | OTLP in; the cluster receiver with each container's last termination reason; the kubelet receiver on every node, volumes included; the Kubernetes attributes processor; a scrape of Temporal's metrics |
+| Prometheus    | OTLP ingestion, with the service and Kubernetes attributes the dashboards select on promoted to labels; a remote-write receiver for Tempo                                                              |
+| Loki 3        | OTLP ingestion, with structured metadata                                                                                                                                                               |
+| Tempo         | Its metrics generator, writing the service graph and span metrics to the same Prometheus                                                                                                               |
+| Grafana       | The dashboard sidecar, and Prometheus, Loki and Tempo data sources                                                                                                                                     |
 
-The Temporal dashboard reads the bundled Temporal server's own Prometheus metrics. Turn them on, and say
+The chart's README, under
+[Your own observability stack](https://github.com/lembosproj/deploy/blob/main/charts/lembos/README.md#your-own-observability-stack),
+gives each setting exactly and says which panels read it, so a panel that stays empty points at what is missing.
+The dashboards expect the release named `lembos`, in the `lembos` namespace.
+
+The Temporal dashboard and the queues' alerts read the bundled Temporal server's own metrics. Turn them on, and say
 who may scrape them — with network policies on, nobody else can:
 
 ```yaml
@@ -96,9 +111,9 @@ default. They read the metrics the dashboards read, and Temporal's own metrics f
 above. The chart checks for the Operator before it renders the rule; a Prometheus without it takes the rule's
 `spec` as a rule file as it is.
 
-<Callout title="See it working first">
-  The [quickstart](/docs/quickstart) runs exactly this pipeline — collector, Prometheus, Loki, Tempo and
-  Grafana — next to a local install, and its Prometheus evaluates the alerts. Its
-  [configuration](https://github.com/lembosproj/deploy/tree/main/aspire/Lembos.Deploy.AppHost/observability)
-  is a working starting point to copy.
+<Callout title="A configuration to copy">
+  The AWS install example's
+  [`addons.tf`](https://github.com/lembosproj/deploy/blob/main/terraform/aws/examples/install/addons.tf) installs
+  exactly this pipeline when `observability` is on: the collectors, Prometheus with the alerts, Loki, Tempo, and
+  Grafana with every dashboard.
 </Callout>
