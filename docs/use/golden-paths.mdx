@@ -28,7 +28,7 @@ Lembos checks the connection the moment a target is registered or changed, and o
 or an expired credential shows up on the target rather than on the next deployment. A target's page shows
 where it is, which credential gets the platform in, and when that was last checked.
 
-<Screenshot name="execution-target" ratio={2.1} alt="An AWS account registered as an execution target, showing its account and state backend, its static-key credential verified as reachable, and a Check now action." />
+<Screenshot name="execution-target" ratio={2.1} alt="platform/aws-production, an AWS account registered as an execution target: accepting work and reachable, its three capabilities, its account and state bucket, and the role it is reached through." />
 
 ## Credentials
 
@@ -53,7 +53,7 @@ short-lived, read-only token for one repository.
 
 ## Blueprints
 
-<Screenshot name="blueprints" ratio={3} alt="The blueprints: environment, component and resource recipes, each with its provisioner, latest version and status." />
+<Screenshot name="blueprints" ratio={3} alt="The blueprints: environment, component and resource recipes, each with its tool, latest runnable version and status." />
 
 Each blueprint version pins:
 
@@ -64,7 +64,7 @@ Each blueprint version pins:
 - **Its inputs and outputs** — what it asks for, who may answer each input (the product team or the
   environment), and what it promises back.
 
-<Screenshot name="blueprint-versions" ratio={2.6} alt="A blueprint's versions: 2.6.0 published and current, 2.5.0-rc.1 a draft, 2.4.0 and 2.2.0 deprecated, and 2.3.0 withdrawn because its artifact cannot be found." />
+<Screenshot name="blueprint-versions" ratio={2.6} alt="kubernetes/service's versions: 1.0.0 published and current, and 1.1.0 a draft, its artifact, tool, inputs and outputs checked before it can be published." />
 
 ### The version lifecycle
 

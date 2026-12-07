@@ -33,7 +33,7 @@ it to **warn** and finally **enforce**.
 
 A policy's page shows its scope, what it checks and its versions — and says plainly when it is checking nothing:
 
-<Screenshot name="policy" ratio={2.6} alt="A suspended production release guard: its owner, category and scope, and a notice that nothing is checked until it is resumed." />
+<Screenshot name="policy" ratio={2.6} alt="A suspended policy, lembos/signed-artifact-guard: its owner and what it governs, and a notice that nothing is evaluated until it is resumed and everything it would have refused goes ahead." />
 
 Policies are checked *before* work is dispatched, not audited after it lands. Every decision records the
 exact policy version that made it, so a later edit cannot change what was enforced at the time.

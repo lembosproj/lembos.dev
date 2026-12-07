@@ -6,11 +6,7 @@ import { SiteHeader } from "@/components/site/site-header"
 import { WipBanner } from "@/components/site/wip-banner"
 import { SiteFooter } from "@/components/site/site-footer"
 import { PortalShot } from "@/components/site/portal-shot"
-import {
-  AuthorizationLayers,
-  ConvergeFigure,
-  RoutingFigure,
-} from "@/components/site/figures"
+import { AuthorizationLayers } from "@/components/site/figures"
 import {
   Card,
   Pill,
@@ -285,9 +281,9 @@ export default function Home() {
             <PortalShot
               src="/portal/blueprint-versions-light.png"
               srcDark="/portal/blueprint-versions-dark.png"
-              alt="The versions of a blueprint in the Portal: 2.6.0 published and current, 2.5.0-rc.1 draft, 2.4.0 and 2.2.0 deprecated, 2.3.0 withdrawn because its artifact cannot be found."
+              alt="The versions of a blueprint in the Portal: 1.1.0, a draft checked against what it needs before it can be published, beside 1.0.0, published and current."
               ratio={2.6}
-              caption="Every version starts as a draft, so a change has somewhere to be reviewed before it is live — and a version whose source cannot be fetched is never offered to anyone."
+              caption="Every version starts as a draft, so a change has somewhere to be reviewed before it is live, and is checked before it can be published — a version whose source cannot be fetched is never offered to anyone."
             />
           </div>
 
@@ -319,7 +315,13 @@ export default function Home() {
           />
 
           <div className="mt-12">
-            <ConvergeFigure />
+            <PortalShot
+              src="/portal/drift-light.png"
+              srcDark="/portal/drift-dark.png"
+              alt="An instance in the Portal marked drifted: its Deployment in production's eu-west slot has 3 replicas where its release applied 2, and its other three resources are unchanged."
+              ratio={2.6}
+              caption="Somebody scaled production by hand. A drift check compares what stands with what the release applied, and names the one field that changed."
+            />
           </div>
 
           <p className="mt-8 max-w-3xl text-pretty leading-relaxed text-muted-foreground">
@@ -334,9 +336,9 @@ export default function Home() {
             <PortalShot
               src="/portal/environment-prod-light.png"
               srcDark="/portal/environment-prod-dark.png"
-              alt="A production environment in the Portal, subdivided into eu-north and eu-west slots, each reporting live and healthy."
+              alt="A production environment in the Portal: two slots, all well, its last build succeeded, and its foundation healthy and up to date."
               ratio={1.5}
-              caption="A production environment subdivided into two regional slots, each reporting for itself. Drift is a field with an answer in it — here, “matches what was asked for”."
+              caption="A production environment subdivided into two regional slots, each reporting for itself. Drift is a field with an answer in it — here, “up to date: matches what was asked for”."
             />
           </div>
         </Section>
@@ -407,8 +409,7 @@ export default function Home() {
             <PortalShot
               src="/portal/component-light.png"
               srcDark="/portal/component-dark.png"
-              alt="A component page in the Portal showing its blueprint, owner and a relations graph of what it consumes and depends on."
-              ratio={1.6}
+              alt="A component page in the Portal showing its owner, its blueprint, its address in each slot, and a relations graph of what it consumes and depends on."
             />
           </div>
         </Section>
@@ -459,7 +460,12 @@ export default function Home() {
                 means registering it, not rewriting how deployment works.
               </p>
               <div className="mt-6">
-                <RoutingFigure />
+                <PortalShot
+                  src="/portal/execution-targets-light.png"
+                  srcDark="/portal/execution-targets-dark.png"
+                  alt="The execution targets in the Portal: the production account and its two slot clusters declare hardened-runtime, backup-enabled and pci-dss; the sandbox's cluster and the non-production account declare none."
+                  ratio={2.6}
+                />
               </div>
             </div>
           </div>
