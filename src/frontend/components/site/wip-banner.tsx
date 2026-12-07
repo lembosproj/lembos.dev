@@ -54,11 +54,20 @@ export function WipBanner({ pinned = false }: { pinned?: boolean }) {
       <div className="container flex items-center justify-center gap-x-2 py-2 pr-8 text-center text-xs sm:text-sm">
         <span className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-primary sm:block" />
         <p className="text-pretty text-muted-foreground">
-          <span className="text-foreground">Lembos {site.release} is out.</span>{" "}
-          <span className="hidden sm:inline">
-            An early release: pre-1.0, so expect changes between versions.{" "}
-          </span>
-          <span className="sm:hidden">Pre-1.0. </span>
+          {site.release ? (
+            <>
+              <span className="text-foreground">Lembos {site.release} is out.</span>{" "}
+              <span className="hidden sm:inline">
+                An early release: pre-1.0, so expect changes between versions.{" "}
+              </span>
+              <span className="sm:hidden">Pre-1.0. </span>
+            </>
+          ) : (
+            <>
+              <span className="text-foreground">Lembos is not released yet.</span>{" "}
+              <span className="hidden sm:inline">The first release is coming; meanwhile, the quickstart runs the current build. </span>
+            </>
+          )}
           <Link
             href="/docs/quickstart"
             className="whitespace-nowrap text-primary underline-offset-4 hover:underline"

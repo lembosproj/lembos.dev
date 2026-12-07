@@ -19,6 +19,11 @@ function readValues() {
   // it, so a path relative to the module would point there.
   const file = join(process.cwd(), "lib", "release.json")
   const { latest } = JSON.parse(readFileSync(file, "utf8"))
+
+  // Before the first release, a placeholder a reader sees is not a number. Every use is in code, where the angle
+  // brackets are text; in prose MDX would read them as a tag, and the build would fail rather than print them.
+  if (!latest) return { chartVersion: "<chart-version>", platformVersion: "<platform-version>" }
+
   return { chartVersion: latest.chart, platformVersion: latest.platform }
 }
 

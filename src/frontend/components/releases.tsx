@@ -1,4 +1,4 @@
-import release from "@/lib/release.json"
+import { releases } from "@/lib/release"
 
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" })
 
@@ -7,6 +7,8 @@ const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "
  * tools/release.mjs writes before every build, so the table is as current as the site.
  */
 export function Releases() {
+  if (releases.releases.length === 0) return <p>No chart is released yet. The first release will be listed here.</p>
+
   return (
     <table>
       <thead>
@@ -18,7 +20,7 @@ export function Releases() {
         </tr>
       </thead>
       <tbody>
-        {release.releases.map((r) => (
+        {releases.releases.map((r) => (
           <tr key={r.chart}>
             <td>
               <code>{r.chart}</code>

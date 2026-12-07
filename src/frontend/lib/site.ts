@@ -1,4 +1,4 @@
-import release from "./release.json"
+import { releases } from "./release"
 
 /**
  * One description of the site, so the header, the footer, the metadata and any
@@ -19,8 +19,8 @@ export const site = {
   email: "info@lembos.dev",
   license: "Apache 2.0",
   // The platform release the latest chart installs, as the banner announces it — fetched from the deploy
-  // repository's releases before every build (tools/release.mjs), so nobody bumps it.
-  release: release.latest.platform,
+  // repository's releases before every build (tools/release.mjs), so nobody bumps it. Null before the first.
+  release: releases.latest?.platform ?? null,
 } as const
 
 /** Section links on the landing page, then the docs. */

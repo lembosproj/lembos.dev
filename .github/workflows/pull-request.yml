@@ -35,11 +35,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # The build fetches lembosproj/deploy's releases for the docs' version numbers; authenticated, so a busy
-      # runner address is not rate-limited.
+      # runner address is not rate-limited, and with DEPLOY_READ_TOKEN while that repository is private.
       - name: Build
         run: pnpm build
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_READ_TOKEN: ${{ secrets.DEPLOY_READ_TOKEN }}
 
       - name: Install the test browser
         run: pnpm --filter frontend exec playwright install --with-deps chromium
