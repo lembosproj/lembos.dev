@@ -34,13 +34,24 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # A token from the lembosproj-ci app, made for this run: it may read lembosproj/deploy's releases, which this
+      # workflow's own token cannot while that repository is private, and nothing else.
+      - name: Token to read deploy
+        id: deploy-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.LEMBOS_APP_ID }}
+          private-key: ${{ secrets.LEMBOS_APP_PRIVATE_KEY }}
+          repositories: deploy
+          permission-contents: read
+
       # The build fetches lembosproj/deploy's releases for the docs' version numbers; authenticated, so a busy
-      # runner address is not rate-limited, and with DEPLOY_READ_TOKEN while that repository is private.
+      # runner address is not rate-limited, and with the app's token while that repository is private.
       - name: Build
         run: pnpm build
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DEPLOY_READ_TOKEN: ${{ secrets.DEPLOY_READ_TOKEN }}
+          DEPLOY_READ_TOKEN: ${{ steps.deploy-token.outputs.token }}
 
       - name: Install the test browser
         run: pnpm --filter frontend exec playwright install --with-deps chromium

@@ -59,13 +59,22 @@ jobs:
 
       # Before the cache, so the release is part of its key: the docs' version numbers come from this file,
       # and a build cache restored from before a release must not be reused after it.
-      # DEPLOY_READ_TOKEN may read lembosproj/deploy's releases while that repository is private; this workflow's own
-      # token reads only this repository.
+      # A token from the lembosproj-ci app, made for this run: it may read lembosproj/deploy's releases, which this
+      # workflow's own token cannot while that repository is private, and nothing else.
+      - name: Token to read deploy
+        id: deploy-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.LEMBOS_APP_ID }}
+          private-key: ${{ secrets.LEMBOS_APP_PRIVATE_KEY }}
+          repositories: deploy
+          permission-contents: read
+
       - name: Fetch the latest release
         run: node src/frontend/tools/release.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DEPLOY_READ_TOKEN: ${{ secrets.DEPLOY_READ_TOKEN }}
+          DEPLOY_READ_TOKEN: ${{ steps.deploy-token.outputs.token }}
 
       - name: Restore cache
         uses: actions/cache@v6
@@ -83,7 +92,7 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.setup_pages.outputs.base_path }}
           GITHUB_TOKEN: ${{ github.token }}
-          DEPLOY_READ_TOKEN: ${{ secrets.DEPLOY_READ_TOKEN }}
+          DEPLOY_READ_TOKEN: ${{ steps.deploy-token.outputs.token }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
