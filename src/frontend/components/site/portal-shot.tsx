@@ -1,5 +1,7 @@
 import Image from "next/image"
 
+import { ShotZoom } from "@/components/site/shot-zoom"
+import { shotUrl } from "@/lib/shot-url"
 import { cn } from "@/lib/utils"
 
 /** Intrinsic size of every capture in public/portal. */
@@ -26,6 +28,9 @@ const SHOT_HEIGHT = 1314
  * 1747px-wide window at a fifth of scale. Fitting the whole thing in produces a
  * strip nobody can read — and at the widest crops, one that looks broken rather
  * than deliberate.
+ *
+ * A click opens the whole capture at up to its own size (ShotZoom), for text
+ * the column makes too small to read.
  */
 export function PortalShot({
   src,
@@ -48,6 +53,8 @@ export function PortalShot({
   priority?: boolean
   className?: string
 }) {
+  const lightUrl = shotUrl(src)
+  const darkUrl = srcDark ? shotUrl(srcDark) : undefined
   const imageClass =
     "absolute inset-y-0 left-0 h-full w-[170%] object-cover object-top-left sm:w-full sm:object-top"
 
@@ -63,26 +70,35 @@ export function PortalShot({
           </span>
         </div>
 
-        <div className="relative w-full" style={{ aspectRatio: ratio }}>
-          <Image
-            src={src}
-            alt={alt}
-            width={SHOT_WIDTH}
-            height={SHOT_HEIGHT}
-            priority={priority}
-            className={cn(imageClass, srcDark && "dark:hidden")}
-          />
-          {srcDark ? (
+        <ShotZoom
+          src={lightUrl}
+          srcDark={darkUrl}
+          alt={alt}
+          caption={caption}
+          width={SHOT_WIDTH}
+          height={SHOT_HEIGHT}
+        >
+          <span className="relative block w-full" style={{ aspectRatio: ratio }}>
             <Image
-              src={srcDark}
+              src={lightUrl}
               alt={alt}
               width={SHOT_WIDTH}
               height={SHOT_HEIGHT}
               priority={priority}
-              className={cn(imageClass, "hidden dark:block")}
+              className={cn(imageClass, srcDark && "dark:hidden")}
             />
-          ) : null}
-        </div>
+            {srcDark ? (
+              <Image
+                src={darkUrl}
+                alt={alt}
+                width={SHOT_WIDTH}
+                height={SHOT_HEIGHT}
+                priority={priority}
+                className={cn(imageClass, "hidden dark:block")}
+              />
+            ) : null}
+          </span>
+        </ShotZoom>
       </div>
 
       {caption ? (
