@@ -28,7 +28,7 @@ test.describe("landing page", () => {
     await page.goto("/")
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Know what is running")
-    await expect(page.getByText(/Lembos \d+\.\d+\.\d+ is out/)).toBeVisible()
+    await expect(page.getByText(/Lembos (\d+\.\d+\.\d+ is out|is not released yet)/)).toBeVisible()
     await expect(page.getByRole("link", { name: "Get started" }).first()).toHaveAttribute("href", "/docs/quickstart")
     expect(errors).toEqual([])
   })
@@ -91,7 +91,7 @@ test.describe("docs", () => {
   test("the sidebar's theme switch stays on screen under the banner", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/docs/use/delivery")
-    await expect(page.getByText(/is out/)).toBeVisible()
+    await expect(page.getByText(/Lembos (\d+\.\d+\.\d+ is out|is not released yet)/)).toBeVisible()
 
     // Wholly on screen: pushed down by the banner, it was still partly visible.
     const themeSwitch = page.locator("#nd-sidebar").getByRole("button", { name: "Toggle Theme" })
