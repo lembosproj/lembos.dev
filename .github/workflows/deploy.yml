@@ -59,7 +59,7 @@ jobs:
 
       # Before the cache, so the release is part of its key: the docs' version numbers come from this file,
       # and a build cache restored from before a release must not be reused after it.
-      # A token from the lembosproj-ci app, made for this run: it may read lembosproj/deploy's releases, which this
+      # A token from the Lembos CI app, made for this run: it may read lembosproj/deploy's releases, which this
       # workflow's own token cannot while that repository is private, and nothing else.
       - name: Token to read deploy
         id: deploy-token
