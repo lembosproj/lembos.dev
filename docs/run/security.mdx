@@ -5,11 +5,14 @@ description: Network policies, what is never published, and running the images s
 
 ## Network policies
 
-With `networkPolicy.create` on (the default), every pod denies all traffic it does not expect. Two
+With `networkPolicy.create` on (the default), every pod denies all traffic it does not expect. Three
 settings describe your cluster:
 
 - `networkPolicy.ingressController` — where your ingress controller or Gateway runs.
 - `networkPolicy.dns` — your cluster DNS.
+- `networkPolicy.dns.nodeLocal` — a DNS cache on each node, which pods ask instead of the cluster DNS. Turn it on
+  for AKS 1.37 or later, or for NodeLocal DNSCache, or every lookup times out. See
+  [DNS on the node](/docs/install/helm#dns-on-the-node).
 
 The Worker reaches whatever its blueprints need — registries, Git hosts, cloud APIs, target clusters — so
 `networkPolicy.workerEgress` allows everything until you narrow it. Narrowing it is worthwhile once you know
@@ -19,9 +22,12 @@ where your blueprints go.
 
 - **Identity's admin endpoint** runs on a separate port behind its own internal service. No ingress
   points at it, and only the Worker may reach it.
+- **The Orchestrator's internal listener**, on port 8431, serves the platform's own machines. It has its own
+  internal service, and only the Worker and the Portal's watcher may reach it.
 - **The Worker** accepts no connections at all.
-- **The Temporal UI** has no sign-in, so it is internal unless you publish it — and should be published
-  only through an internal ingress.
+- **The Temporal UI** signs people in through Identity and lets in Administrators only
+  (`temporal.ui.auth.enabled`, on by default). The chart refuses to publish the UI with it off.
+  `networkPolicy.temporalWeb.from` says who may reach the UI; when it is empty, only a port-forward can.
 
 ## The images
 

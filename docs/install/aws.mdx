@@ -1,0 +1,120 @@
+---
+title: Install on AWS
+description: Make the EKS cluster, PostgreSQL, Redis and storage on AWS with Terraform, and install Lembos on them.
+---
+
+The deploy repository has a Terraform module for AWS, released with the chart under the same tag. It makes
+everything the chart needs from AWS and outputs the chart's values for it. Its example,
+[`examples/install`](https://github.com/lembosproj/deploy/tree/main/terraform/aws/examples/install), goes on to
+install the chart and what it needs in the cluster, so one configuration gives a working Portal. Both work with
+Terraform 1.7 or later and OpenTofu 1.8 or later. The [quickstart](/docs/quickstart) runs this same example in an
+emulated AWS account, so it shows what an install in your own account looks like.
+
+## What the module makes
+
+| Resource                | How                                                                                                        |
+|-------------------------|------------------------------------------------------------------------------------------------------------|
+| A VPC                   | A public and a private subnet in each zone; the nodes, PostgreSQL and Redis are in the private ones        |
+| EKS in Auto Mode        | EKS runs the nodes, the load balancers and the EBS volumes, so there is no node group or controller to add |
+| RDS for PostgreSQL      | PostgreSQL 17, storage encrypted, TLS required, deletion protection on and a final snapshot on destroy     |
+| ElastiCache for Valkey  | TLS and an AUTH token, encrypted at rest                                                                   |
+| S3 buckets              | `orchestrator` for the Orchestrator's transcripts and states, and `backups`; private, encrypted, versioned |
+| Two IAM roles, for IRSA | The Orchestrator's and the Worker's, each assumed by its own ServiceAccount only                           |
+| A Route 53 private zone | Only with `dns.private_zone`, for a domain with no public DNS                                              |
+
+PostgreSQL and Redis are reached only from the cluster's security group, over TLS. The services verify PostgreSQL
+against AWS's RDS certificate bundle, which the install puts in a Secret. The identity that applies the module gets an
+administrator's access entry on the cluster, which is how the install connects to it. The
+[module's README](https://github.com/lembosproj/deploy/blob/main/terraform/aws/README.md) lists every setting.
+
+```hcl
+provider "aws" {
+  region = "eu-west-1"
+}
+
+module "lembos" {
+  source = "git::https://github.com/lembosproj/deploy.git//terraform/aws?ref=v{{chartVersion}}"
+
+  zones = 3
+}
+```
+
+The region is the provider's. `zones` decides most of the cost. Three zones put a NAT gateway in each, make
+PostgreSQL Multi-AZ, and give Redis a replica that it fails over to. Two zones, the least EKS takes, have one NAT
+gateway and no standby. `postgresql.multi_az` and `redis.high_availability` decide those two apart from the zones.
+EKS Auto Mode is billed per instance on top of EC2's price.
+
+## Install from one configuration
+
+The example adds, in the cluster, the services' two databases, made by a Job inside the VPC, cert-manager with a
+Let's Encrypt issuer, Traefik behind the Network Load Balancer that Auto Mode makes for it, KEDA for the Worker's
+scaler, a default StorageClass, the Secrets for PostgreSQL, Redis and the mail relay, and the chart. With a Route 53
+public zone in the same account, it also points `*.<domain>` at the load balancer.
+
+Its defaults are the smallest shape: two zones, one NAT gateway, `db.t4g.micro` PostgreSQL and `cache.t4g.micro`
+Valkey, and nodes that Auto Mode sizes to the pods. You need:
+
+- An AWS account, with the AWS CLI signed in as an identity that may make IAM roles and an OIDC provider, and a
+  region set in `AWS_REGION`. The CLI must be on the path, because the install gets the cluster's token from it.
+- A domain, and an SMTP relay. Amazon SES works once its sandbox is lifted for your domain.
+- Terraform or OpenTofu. kubectl and helm help afterwards, but the install does not need them.
+
+Then, in a copy of the example:
+
+```bash
+cp terraform.tfvars.example terraform.tfvars
+cp values.example.yaml values.yaml
+```
+
+Edit both, and set at least `platform.userManagement.bootstrapAdmin.email` in `values.yaml`. Set `route53_zone_id`
+in `terraform.tfvars` if the domain's public zone is in this account. Put the relay's password, `mail_password`, in
+`secrets.auto.tfvars`, a file only you can read. Then make everything, the cluster first and what runs in it second,
+in one apply:
+
+```bash
+terraform init
+terraform apply
+```
+
+Without a Route 53 zone, point `*.<domain>` at the `ingress_address` output once it is made, as a CNAME. Traefik gets
+its certificates a few minutes after the record resolves. `terraform output portal_url` gives the Portal's address.
+The first administrator's password is read with kubectl, so add the cluster to your kubeconfig first:
+
+```bash
+eval "$(terraform output -raw get_credentials)"
+eval "$(terraform output -raw admin_password)"
+```
+
+The first sign-in asks for an authenticator app.
+
+`outbound_ips` lists the addresses every call out of the cluster comes from, for the allow-lists of your targets and
+registries. `observability = true` also installs a small stack the platform reports to, with Grafana at
+`grafana.<domain>`; [Observability](/docs/run/observability) describes what it shows.
+
+## A domain with no public DNS
+
+For a domain that only the VPC knows, set `private_dns = true`. The module makes a private zone for it, and the
+example points its wildcard at Traefik's load balancer. Let's Encrypt cannot reach such a domain, so give Traefik a
+certificate of your own in `certificate`, and no cert-manager is installed. `https_port` moves the Portal off 443; with
+your own certificate, `http_port = null` opens no plain HTTP port.
+
+## The Northwind sample on AWS
+
+`values.example.yaml` shows how to seed the [walkthrough](/docs/walkthrough)'s sample in your own account: set
+`sampleData.enabled`, `cloud: aws`, and the account in `sampleData.aws.accountId`. The sample is built in eu-west-1.
+It is reached as the pods' own roles, so give the Worker's role what the sample's landing zone makes through
+`worker_policy_arns` in `terraform.tfvars`. Or name a role in `sampleData.aws.roleArn` that the Orchestrator's role
+(the `orchestrator_role_arn` output) may assume. The sample is seeded when the chart is first installed, so turn it on
+before the first apply. What is built is billed: tear it down in Lembos before you remove the install.
+
+## Change and remove
+
+Change `terraform.tfvars` or `values.yaml` and apply again; `chart = { version = "…" }` moves to another chart
+version. To remove everything:
+
+1. Tear down in Lembos what it built in AWS, which Terraform does not know about.
+2. Turn off PostgreSQL's deletion protection, `postgresql = { deletion_protection = false, … }`, and apply.
+3. Run `terraform destroy`. It removes Traefik first, so EKS deletes its load balancer while the cluster still runs.
+   RDS keeps a final snapshot, `<name>-final`, which you delete when you no longer need it.
+4. Delete the state and `secrets.auto.tfvars`, since the state holds the database's, Redis's and the relay's
+   passwords.

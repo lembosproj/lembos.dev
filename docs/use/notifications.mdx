@@ -3,14 +3,17 @@ title: Notifications
 description: What waits on your decision, and what failed in what you answer for.
 ---
 
-Lembos tells you when something waits on you, and when something you answer for fails:
+Lembos tells you when something waits on you, and when something you answer for fails or needs attention:
 
-| You are told when                       | Who is told                                                                   |
-|-----------------------------------------|-------------------------------------------------------------------------------|
-| A run waits for approval                | Whoever could approve it — never the person who asked for it                  |
-| A release waits for approval to move on | Whoever could approve it                                                      |
-| A run or a release fails                | Whoever started it, and whoever approves runs for the team                    |
-| A check fails                           | Whoever may change what failed: the execution target, credential or blueprint |
+| You are told when                                         | Who is told                                                                   |
+|-----------------------------------------------------------|-------------------------------------------------------------------------------|
+| A run waits for approval                                  | Whoever could approve it — never the person who asked for it                  |
+| A release waits for approval to move on                   | Whoever could approve it                                                      |
+| A run or a release fails                                  | Whoever started it, and whoever approves runs for the team                    |
+| A check fails                                             | Whoever may change what failed: the execution target, credential or blueprint |
+| A release waits for a dependency that nothing is building | Whoever started it, and whoever approves runs for the team                    |
+| A drain is overdue: a placement is still in the slot      | Whoever may deploy or tear down the placement                                 |
+| A drift check finds drift                                 | Whoever may deploy the placement, and so put it back                          |
 
 **Who** is decided by your groups and roles, not by subscribing. A notification goes to the people in the group that
 owns what it is about; when nobody there can act, to the group above it, and so on up. Join a team with the right

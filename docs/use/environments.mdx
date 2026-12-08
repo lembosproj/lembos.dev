@@ -10,6 +10,8 @@ An **environment** is a place to deliver into. Each has:
 - a **stage** — dev, test, staging or prod — which policies can match on;
 - a **type** — *shared* by many systems or *dedicated* to one;
 - an **environment blueprint**, which builds its landing zone;
+- **execution targets** — the accounts and clusters its modules build into, one under each provider key a module
+  asks for, such as `aws` or `aws.network`. A slot can name its own;
 - **outputs** it shares with everything that runs in it — a tracing endpoint, a log level, a network.
 
 Environments are versioned like everything else: a change is a new version, reviewed as a draft first.
@@ -28,7 +30,7 @@ tears nothing down for them. Each owner tears theirs down from the slot's drain 
 version without the slot; the slot's own teardown can be asked for right away and runs once the last placement
 is gone.
 
-<Screenshot name="environment-prod" ratio={1.5} alt="A production environment split into eu-north and eu-west slots, each healthy, with drift reported as matching what was asked for." />
+<Screenshot name="environment-prod" ratio={1.5} alt="A production environment split into eu-north and eu-west slots, each healthy and up to date with what was asked for." />
 
 ## Placement rules
 
@@ -43,8 +45,9 @@ When a component asks to be placed somewhere, Lembos checks it against the rules
 ## Instances
 
 Under **Platform → Instances**, every building block in every slot of every environment shows what it
-should be running, what it was last seen running, and whether the two match. One whose run is under way reads as
-being created, updated, torn down or checked, linked to that run. A teardown that stopped before it finished says
-so, and offers **Tear down again**.
+should be running and what it was last seen running. Its page says whether it is **out of date** — not yet running
+what it is asked to run — and whether a drift check found it **drifted**: changed outside Lembos. One whose run is
+under way reads as being created, updated, torn down or checked, linked to that run. A teardown that stopped before it
+finished says so, and offers **Tear down again**.
 
-<Screenshot name="instances" ratio={2.3} alt="The instances: each component and resource in each environment and slot, with its lifecycle, drift and health." />
+<Screenshot name="instances" ratio={2.3} alt="The instances: each component and resource in each environment and slot, with its lifecycle, state and health." />

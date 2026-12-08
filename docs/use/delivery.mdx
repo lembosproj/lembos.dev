@@ -1,6 +1,6 @@
 ---
 title: Configure and ship
-description: Component configuration, releases, promotions, runs and drift.
+description: Component configuration, releases, runs, drift and rollbacks.
 ---
 
 ## Configure a component
@@ -30,16 +30,23 @@ and its **Distribution** tab shows where it is placed and what each slot is runn
 
 ## Releases
 
-A **release** is a set of component artifacts that ship together. While it is being assembled you can
-change what is in it; once it is **ready**, its contents freeze.
+A **release** ships one component or one resource along its path. A component's release is one build with a
+spec version: the one in force, or one you choose. Make it with **New release** on the component's **Activity** tab.
+A resource's release is made when you publish a spec version of it.
 
-A release is then **promoted** into one environment after another. A promotion can name specific slots, so
-a rollout across regions is an ordered series of promotions — Germany, a look at the dashboards, then
-France.
+A release lays out its whole path when it is made, and its contents are fixed from then on. Each environment on the
+path has an **entry gate** and an **exit gate**. The entry gate checks promotion-time policies, and waits for
+approvals and for the environment to be free. Then each slot is deployed, and the exit gate lets the next
+environment start.
+
+Inside an environment, the slots go in the order the environment sets: each slot names the slots it depends on, so
+a canary or the smallest market can go first. A spec version can set its own order for an environment instead, as
+**rounds**: the slots in one round deploy together, and the rounds go one after another. So one workload can go to
+two regions at once, and another to one region at a time.
 
 <Screenshot name="releases" ratio={2.6} alt="A release that went from the sandbox into production, where it deployed to the eu-west slot first and eu-north second." />
 
-Because every promotion is recorded, *"where was this version tested before production?"* always has an
+Because the contents of a release never change, *"where was this build tested before production?"* always has an
 answer.
 
 A release that reaches a slot its environment has not built yet waits there and names the slot. The provision that
@@ -66,21 +73,29 @@ resource — see [Restarting a node](/docs/run/troubleshooting#restarting-a-node
 
 ## Drift
 
-Lembos keeps what *should* be running and what *is* running as separate facts. When they differ — a
-rollout half-finished, a configuration never deployed, a hand edit to a cluster — the instance shows as
-drifted.
+Lembos keeps what *should* be running and what *is* running as separate facts. It names two different ways
+they can differ, and never shows one as the other.
 
-What is running is recorded by runs: each one reports what it found and what it built, so drift is known as
-of the last run that touched the instance. Nothing re-observes on a schedule yet, and nothing acts on drift
-by itself: the next run closes it — a deployment, a rollback, or a release reaching the environment. An
-instance nothing has reported on shows as unobserved, never as in sync.
+An instance is **out of date** when what runs is not the versions and values it is asked to run with — a rollout
+half-finished, or a configuration never deployed. A deploy would change it. Each apply records what it applied, so
+this is known as of the last apply that touched the instance. An instance with no apply yet is never shown as up to
+date.
+
+An instance has **drifted** when what stands was changed outside Lembos — a hand edit to a cluster, say. A **drift
+check** finds this: it asks the tool what changed, and changes nothing itself. A sweep checks each live placement
+again once its latest check is older than six hours; operators change this with `platform.drift.interval` in the
+chart's values. You can also choose **Check for drift** on a placement's page. Drift found tells the placement's
+owners.
+
+Nothing acts on drift by itself: the next release or rollback that reaches the instance closes it.
 
 ## Rolling back
 
 A rollback is its own kind of event, not just a deployment of an older version. Policies can tell the two
 apart — a rollback often needs to skip gates a forward deployment must pass.
 
-To roll back, open the earlier rollout you want to return to — on the component's Activity tab, among its releases, in
-the stage it ran in — and choose **Roll back to this**. Lembos requests a run of that rollout's build and spec version
-into the same slot, so the configuration goes back with it, and marks the rollout standing there as rolled back once it
-completes. The run is planned and reviewed like any other.
+To roll back, open the component's **Distribution** tab and choose **Deployments** on the placement's row. Next to
+the earlier deployment you want to return to, choose **Roll back to this**. Lembos requests a run of that deployment's
+build and spec version into the same slot, so the configuration goes back with it, and marks the deployment standing
+there as rolled back once it completes. The run is planned and reviewed like any other, and the **Activity** tab shows
+how it goes.

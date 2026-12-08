@@ -11,23 +11,27 @@ the blueprint, the owner, and so on.
 
 ### When a policy is checked
 
-| Phase            | Checked when                                   |
-|------------------|------------------------------------------------|
-| Plan time        | A change is planned                            |
-| Pre-deploy       | Just before work is dispatched                 |
-| Promotion time   | A release is promoted into an environment      |
-| Decommission time | Something is being torn down                  |
+| Phase             | Checked when                                          |
+|-------------------|-------------------------------------------------------|
+| Plan time         | A change is planned                                   |
+| Pre-deploy        | Just before work is dispatched                        |
+| Promotion time    | A release goes into an environment, at its entry gate |
+| Decommission time | Something is being torn down                          |
 
 ### What a policy does when it fails
 
-| Enforcement | Effect                                      |
-|-------------|---------------------------------------------|
-| **Audit**   | Record the result only                      |
-| **Warn**    | Require someone's approval before going on  |
-| **Enforce** | Block                                       |
+| Enforcement | Effect                                     |
+|-------------|--------------------------------------------|
+| **Audit**   | Record the result only                     |
+| **Warn**    | Require someone's approval before going on |
+| **Enforce** | Block                                      |
 
 A good way to introduce a guardrail is to publish it as **audit**, see what it would have caught, then move
 it to **warn** and finally **enforce**.
+
+Any policy can also ask for a number of **approvers**, up to five, even when it passes. A **warn** policy that fails
+asks for at least one. The approvers come from the group that owns the work, or from that group and the groups above
+it. Only people there who hold `automation:workflows:approve` can approve, and never the person who asked.
 
 <Screenshot name="policies" ratio={2.2} alt="The policies, each with its category, what it governs, the version in force, when it is evaluated, and its status." />
 

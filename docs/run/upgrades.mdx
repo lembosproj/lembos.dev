@@ -21,7 +21,7 @@ helm upgrade lembos oci://ghcr.io/lembosproj/charts/lembos --version {{chartVers
 ```
 
 The setup job runs again first and **keeps every secret it already made**. Each service applies its own
-database changes when it starts, and keeps the data it already has. Back up both databases before you
+database changes when it starts, and keeps the data it already has. Take a [backup](/docs/run/backup) before you
 upgrade: a database change is not undone by installing the older release again.
 
 ## Running a different platform release

@@ -1,4 +1,4 @@
 {
   "title": "Install",
-  "pages": ["index", "helm", "azure", "dependencies", "secrets", "sign-in", "chat"]
+  "pages": ["index", "helm", "aws", "azure", "dependencies", "secrets", "sign-in", "chat"]
 }

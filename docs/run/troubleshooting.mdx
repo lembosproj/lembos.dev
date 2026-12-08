@@ -32,9 +32,13 @@ kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
 A drain lets the Worker finish or hand back its runs. Restarted without one, a node may stop its pods at once (AKS
 nodes give them no grace period), and Terraform is killed before it saves what it made. The next try of that run
 then fails with "already exists - to be managed via Terraform this resource needs to be imported into the State".
-The failed row names the resource, and **Adopt the existing resource** retries the run with it imported into the
-instance's state: the plan lists the import, and policy and approval see it. Lembos adopts only what earlier work at
-the same instance was making; anything else must be deleted at the cloud before you retry.
+The run's **Next steps** panel names the resource and offers what fits it:
+
+- **Adopt**, where an interrupted try of this work was making the resource. The retry imports it into the
+  instance's state as it stands: the plan lists the import, and policy and approval see it.
+- **Retry** or **Replace**, where earlier work failed to make the resource. Retry first, because the cloud may still
+  remove it. **Replace** imports it, then destroys it and makes it again; the plan shows this for approval.
+- Neither, where Lembos did not make the resource. Remove it at the cloud, or import it by hand, before you retry.
 
 On Cilium, a pod that started before Cilium was ready keeps no identity, and every network policy drops traffic to
 it. When that pod is the ingress controller, Lembos cannot reach its own public addresses: the Orchestrator cannot

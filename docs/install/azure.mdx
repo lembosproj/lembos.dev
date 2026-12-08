@@ -47,8 +47,8 @@ also points `*.<domain>` at the ingress address.
 Its defaults are the smallest shape: one node, Burstable PostgreSQL and the smallest Redis, which fits the 4 vCPUs
 of a trial subscription and costs about €5 to €6 a day. You need:
 
-- An Azure subscription where you are Owner, and its resource providers registered once — the example's README has
-  the command.
+- An Azure subscription where you are Owner, signed in with `az login`, and its resource providers registered once —
+  the example's README has the command.
 - A domain, and an SMTP relay.
 - Terraform or OpenTofu. kubectl and helm help afterwards, but the install does not need them.
 
@@ -61,9 +61,11 @@ cp values.example.yaml values.yaml
 
 Edit both, and set at least `platform.userManagement.bootstrapAdmin.email` in `values.yaml`. Put the relay's key, and
 the Cloudflare token if you use one, in `secrets.auto.tfvars`, a file only you can read. Then make everything, the
-cluster first and what runs in it second, in one apply of about 15 to 20 minutes:
+cluster first and what runs in it second, in one apply of about 15 to 20 minutes. The example takes the subscription
+from `ARM_SUBSCRIPTION_ID`:
 
 ```bash
+export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
 terraform init
 terraform apply
 ```

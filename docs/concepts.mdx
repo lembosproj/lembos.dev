@@ -21,13 +21,18 @@ version is what a deployment pins.
 ## What should run, and what does
 
 For everything it delivers, Lembos records two facts separately: the **desired** state (what was asked
-for) and the **observed** state (what is actually there). The difference is **drift**.
+for) and the **observed** state (what is actually there). It shows two different gaps between them, and never one
+as the other:
+
+- **Out of date** — a deploy would change it, because what is asked for is not what was applied. This is known as of
+  the last apply.
+- **Drift** — something changed outside Lembos. A drift check asks the tool what stands, and changes nothing. A
+  sweep runs drift checks every six hours by default (`platform.drift.interval`).
 
 Recording only what is running tells you *what is running*, but not *whether that is what was asked for* —
 which is exactly the question after a half-finished rollout, a configuration published but never
 deployed, or a hand edit to a cluster. Closing the gap is a run: a deployment, a rollback, or a release
-reaching the environment. Each run records what it observed, so drift is known as of the last run and shown
-until the next one closes it.
+reaching the environment. Nothing acts on drift by itself: a person or a release asks for the redeploy.
 
 ## The catalog
 
@@ -38,8 +43,9 @@ facts — which is what lets one component run differently in different places.
 ## Golden paths are blueprints
 
 A **blueprint** is a versioned recipe for building something: a component, a resource such as a database,
-or a whole environment. Each version pins its tool (Terraform or Helm), the tool's version and where its
-source lives. Platform teams publish blueprints; product teams pick one and supply the values it asks for.
+or a whole environment. Each version pins its tool (Terraform or OpenTofu for a module, Helm for a chart), the
+tool's version and where its source lives. Platform teams publish blueprints; product teams pick one and supply the
+values it asks for.
 
 ## Environments and slots
 
@@ -50,10 +56,14 @@ still differ.
 
 ## Releases
 
-A **release** is a fixed set of artifacts promoted together. It freezes its contents when it is ready and
-records every promotion, so *"where was this tested before production?"* always has an answer. A promotion
-can name specific slots, so a geographic rollout is an ordered series of promotions with a person able to
-check between them.
+A **release** takes a component's build, or a resource's spec version, along its path through the environments.
+It is one workflow, which lays out the whole path when it is made. Its contents are fixed at that moment, so
+*"where was this tested before production?"* always has an exact answer.
+
+Each environment on the path has an **entry gate** and an **exit gate**. The entry gate asks policy and waits for any
+approvals; the next environment waits for the exit gate. Inside an environment, each slot waits for the slots it
+depends on, or a spec version sets its own order as **rounds** of slots deployed together. So a geographic rollout
+can deploy the smallest market first, and the others after it.
 
 ## Three layers of access
 

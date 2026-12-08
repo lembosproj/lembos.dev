@@ -58,7 +58,7 @@ the dashboards and alerts. To report to a stack you already run instead, it need
 | Piece         | What it needs                                                                                                                                                                                          |
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | The collector | OTLP in; the cluster receiver with each container's last termination reason; the kubelet receiver on every node, volumes included; the Kubernetes attributes processor; a scrape of Temporal's metrics |
-| Prometheus    | OTLP ingestion, with the service and Kubernetes attributes the dashboards select on promoted to labels; a remote-write receiver for Tempo                                                              |
+| Prometheus    | OTLP ingestion, with the service and Kubernetes attributes the dashboards select on promoted to labels; an out-of-order window of a few minutes; a remote-write receiver for Tempo                     |
 | Loki 3        | OTLP ingestion, with structured metadata                                                                                                                                                               |
 | Tempo         | Its metrics generator, writing the service graph and span metrics to the same Prometheus                                                                                                               |
 | Grafana       | The dashboard sidecar, and Prometheus, Loki and Tempo data sources                                                                                                                                     |
@@ -97,13 +97,13 @@ prometheusRules:
     team: platform                   # what your Alertmanager routes on, beside severity and namespace
 ```
 
-| Alert                      | Fires when                                                                                   |
-|----------------------------|----------------------------------------------------------------------------------------------|
-| **Triggers owed**          | Something a service committed has waited ten minutes for the workflow that carries it out    |
-| **Runs waiting**           | Work has waited ten minutes on one of the Worker's queues, and no Worker has taken any of it |
-| **Directory sync failing** | A directory sync failed or was refused within the hour, or none has succeeded for an hour    |
-| **Pods restarting**        | A service's containers keep restarting                                                       |
-| **Service unavailable**    | A service has had fewer pods ready than it asks for, for ten minutes                         |
+| Alert                        | Fires when                                                                                   |
+|------------------------------|----------------------------------------------------------------------------------------------|
+| `LembosWorkflowTriggersOwed` | Something a service committed has waited ten minutes for the workflow that carries it out    |
+| `LembosWorkWaiting`          | Work has waited ten minutes on one of the Worker's queues, and no Worker has taken any of it |
+| `LembosDirectorySyncFailing` | A directory sync failed or was refused within the hour, or none has succeeded for an hour    |
+| `LembosPodsRestarting`       | A service's containers keep restarting                                                       |
+| `LembosServiceUnavailable`   | A service has had fewer pods ready than it asks for, for ten minutes                         |
 
 Each says what is wrong and what to look at first. Every threshold is a chart value, and the chart's
 [README](https://github.com/lembosproj/deploy/blob/main/charts/lembos/README.md#alerts) gives the reason for each

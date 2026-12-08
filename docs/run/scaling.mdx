@@ -1,42 +1,55 @@
 ---
 title: Scaling
-description: How many runs each Worker takes, and how many Workers there are.
+description: How many tool steps each Worker takes, and how many replicas each part runs.
 ---
 
-Most of Lembos is light. The **Worker** is not: every provisioning or deployment run is a Terraform or Helm
-process, and its cost lands on the pod that runs it.
+Most of Lembos is light. The **Worker** is not: every tool step — a plan, an apply, a drift check — is a Terraform,
+OpenTofu or Helm process, and its cost lands on the pod that runs it.
 
-## How many runs a Worker takes
+## How many steps a Worker takes
 
-A Worker takes a new run only while it has room for it — CPU and memory under their targets, and enough
-free disk on its workspace — and never more than `worker.maxConcurrentRuns`. A run it holds back simply
-waits in the queue, where it costs nothing.
+A Worker takes a new step only while it has room for it — CPU and memory under their targets, and enough free disk on
+its workspace — and never more than `worker.maxConcurrentSteps`. A step it holds back waits on the queue, where it
+costs nothing.
 
 | Setting                                        | Default | Meaning                                                        |
 |------------------------------------------------|---------|----------------------------------------------------------------|
-| `worker.maxConcurrentRuns`                     | 4       | The ceiling, whatever the measurements say                     |
-| `worker.capacity.targetCpuUsage`               | 0.8     | Take runs while CPU is under this share of the pod's limit     |
-| `worker.capacity.targetMemoryUsage`            | 0.8     | Take runs while memory is under this share of the pod's limit  |
+| `worker.maxConcurrentSteps`                    | 4       | The ceiling, whatever the measurements say                     |
+| `worker.capacity.targetCpuUsage`               | 0.8     | Take steps while CPU is under this share of the pod's limit    |
+| `worker.capacity.targetMemoryUsage`            | 0.8     | Take steps while memory is under this share of the pod's limit |
 | `worker.capacity.minimumFreeDiskMegabytes`     | 1024    | Never go below this on the workspace                           |
-| `worker.capacity.reservedDiskPerRunMegabytes`  | 512     | What each run in flight may still write                        |
+| `worker.capacity.reservedDiskPerStepMegabytes` | 512     | What each step in flight may still write                       |
 | `worker.cacheRetention`                        | 30 days | Forget cached tools and providers unused for this long         |
 
-Each Worker downloads the Terraform and Helm versions blueprints ask for, once, into its own workspace
+Each Worker downloads the Terraform, OpenTofu and Helm versions blueprints ask for, once, into its own workspace
 volume.
 
 ## How many Workers there are
 
-`worker.autoscaling` is on in a high-available install. Choose the scaler:
+`worker.autoscaling` is on in a high-available install, from 2 to 3 Workers by default (`minReplicas` and
+`maxReplicas`). Choose the scaler:
 
-- **`hpa`** — a standard autoscaler on CPU and memory. Simple, but blind to runs waiting in the queue.
-- **`keda`** — scales on the number of runs waiting, as well as CPU and memory, so the fleet grows from
-  exactly what is held back. Needs KEDA 2.17 or later.
+- **`hpa`** — a standard autoscaler on CPU, 75% by default. Simple, but blind to steps waiting on the queue.
+- **`keda`** — scales on the number of steps waiting, as well as on CPU, so the fleet grows from exactly what is held
+  back. Needs KEDA 2.17 or later.
 
-Either way, scale-down waits ten minutes: a Worker removed mid-run hands its run to another, which starts it
-again.
+Either way, scale-down waits ten minutes: a Worker removed in the middle of a step hands it to another, which starts
+it again.
 
-## Everything else
+## What a high-available install runs
 
-In a high-available install, every Lembos service runs at least two replicas spread across nodes, with
-disruption budgets; the Orchestrator autoscales too. A service's own `replicas` and `autoscaling` settings
-override `installMode`.
+Unless a part's own `replicas` or `autoscaling` settings say otherwise:
+
+| Part             | Replicas                                                                       |
+|------------------|--------------------------------------------------------------------------------|
+| Identity, Portal | 2 each, spread across nodes                                                    |
+| Orchestrator     | 2 to 3, autoscaled on CPU                                                      |
+| Worker           | 2 to 3, autoscaled as above                                                    |
+| PostgreSQL       | 3 CloudNativePG instances: a primary and two standbys, with automatic failover |
+| Redis            | 3 nodes under Sentinel, behind 2 HAProxy replicas                              |
+| Temporal         | 2 each of its frontend, history, matching and worker services                  |
+| Temporal UI      | 1: it keeps no state, and the platform does not depend on it                   |
+
+Each Lembos service also gets a PodDisruptionBudget, so draining a node leaves one replica of it running. The Portal
+stays at a fixed count, because more than one Portal replica needs sticky sessions at the ingress;
+[`values-ha.yaml`](https://github.com/lembosproj/deploy/blob/main/charts/lembos/values-ha.yaml) shows how.

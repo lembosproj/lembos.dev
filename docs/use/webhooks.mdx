@@ -4,7 +4,8 @@ description: Tell your own systems what Lembos does — signed CloudEvents, sent
 ---
 
 A **webhook** sends your team's own systems — a deployment tracker, an incident tool, a chat bridge, a script — an
-event whenever something they care about happens: a run waits for approval, a release reaches a stage, a check fails.
+event whenever something they care about happens: a deployment waits for approval, a release fails to go into an
+environment, a check fails, drift is found.
 Nothing has to poll Lembos to find out.
 
 A webhook is not a [notification](/docs/use/notifications). Notifications tell people what waits on them, worded for
@@ -18,8 +19,8 @@ A webhook belongs to a [group](/docs/use/access), like everything else in Lembos
 manage its webhooks; anybody who reaches the group can see them.
 
 1. Open the group and its **Webhooks** tab, and choose **Add webhook**.
-2. Give it a **name**, the endpoint's **URL** — HTTPS — and the **events** to send, picked by family: runs, releases,
-   checks. By default it also hears about what the group's subgroups own.
+2. Give it a **name**, the endpoint's **URL** — HTTPS — and the **events** to send, picked by family: **Workflow
+   groups**, **Checks** and **Instances**. By default it also hears about what the group's subgroups own.
 3. Lembos shows the webhook's **signing key**, `whsec_…`, **once**. Copy it into your receiver's configuration now: it
    is never shown again. If you lose it, rotate it.
 4. Lembos sends your endpoint a signed **test event**. Once it answers with any `2xx`, the webhook is connected and
@@ -34,18 +35,16 @@ hears what happens next.
 
 ### Only some environments, components or resources
 
-A webhook hears about everything its group owns until you narrow it. Under **Narrow to**, you can limit its runs and
-releases to particular **environments** — production alone, say — and to particular **components or resources**, picked
-from what the group owns (and what its subgroups own, while the webhook covers them). The API calls the two lists
-`environmentIds` and `subjectIds`; leave one empty and that limit does not apply.
+A webhook hears about everything its group owns until you narrow it. Under **Narrow to**, you can limit its workflow
+group and instance events to particular **environments** — production alone, say — and to particular **components or
+resources**, picked from what the group owns (and what its subgroups own, while the webhook covers them). The API calls
+the two lists `environmentIds` and `subjectIds`; leave one empty and that limit does not apply.
 
-A run or release event is sent only when it passes every limit you set:
+A workflow group or instance event is sent only when it passes every limit you set:
 
-- **Environments**: the event happened in one of them. A release abandoned happened in no environment, so a webhook
-  limited to environments is not sent `release.abandoned`.
-- **Components or resources**: the event is about one of them. A release that carries several passes when it carries
-  any one you picked. A run on an environment itself — not on a component or resource — is about none, so a webhook
-  limited to components or resources is not sent it.
+- **Environments**: the event happened in one of them.
+- **Components or resources**: the event is about one of them. Work on an environment itself — its foundation, or one
+  of its slots — is about no component or resource, so a webhook limited to components or resources is not sent it.
 
 Checks are never narrowed: to stop hearing about checks, untick their types. Turning off **subgroups** while one of a
 subgroup's environments or components is picked is refused, naming it — take it off the list first.
@@ -55,21 +54,24 @@ linking to its group's Webhooks tab, so whoever changes it can see who will hear
 
 ## The events
 
-| Type                                             | Sent when                                                                |
-|--------------------------------------------------|--------------------------------------------------------------------------|
-| `dev.lembos.run.awaiting-approval`               | A run planned a change that waits for somebody to approve it             |
-| `dev.lembos.run.approved`                        | A run got every approval it waited for, and is applied next              |
-| `dev.lembos.run.rejected`                        | A run waiting for approval was rejected; nothing it planned is applied   |
-| `dev.lembos.run.started`                         | A run started executing its steps                                        |
-| `dev.lembos.run.succeeded`                       | A run finished, and what it planned is in place                          |
-| `dev.lembos.run.failed`                          | A run failed — refused before planning, or a step failed                 |
-| `dev.lembos.run.cancelled`                       | A run was stopped, with nothing left running                             |
-| `dev.lembos.release.promotion.awaiting-approval` | A release's promotion into a stage waits for approvals                   |
-| `dev.lembos.release.promoted`                    | A promotion completed: every run it asked for, in its slots, succeeded   |
-| `dev.lembos.release.promotion.failed`            | A release's promotion into a stage failed                                |
-| `dev.lembos.release.abandoned`                   | A release was abandoned, and goes no further                             |
-| `dev.lembos.check.failed`                        | An execution target, credential or blueprint version failed its check    |
-| `dev.lembos.check.recovered`                     | A check that had failed passes again — never a check that had not failed |
+| Type                                          | Family          | Sent when                                                                                           |
+|-----------------------------------------------|-----------------|-----------------------------------------------------------------------------------------------------|
+| `dev.lembos.workflow.group.awaiting-approval` | Workflow groups | A plan, or a release going into an environment, waits for the approvals policy asks for             |
+| `dev.lembos.workflow.group.approved`          | Workflow groups | Every approval came: the plan is applied next, or the release goes in                               |
+| `dev.lembos.workflow.group.rejected`          | Workflow groups | Somebody rejected it: nothing planned is applied, or the release does not go in                     |
+| `dev.lembos.workflow.group.started`           | Workflow groups | A group of steps at an instance started: it works out its configuration and plans                   |
+| `dev.lembos.workflow.group.succeeded`         | Workflow groups | A group of steps at an instance finished, and what it planned is in place                           |
+| `dev.lembos.workflow.group.failed`            | Workflow groups | A step failed, or a release could not go into an environment, for example because policy blocked it |
+| `dev.lembos.workflow.group.cancelled`         | Workflow groups | Somebody stopped a group of steps, and nothing of it is left running                                |
+| `dev.lembos.check.failed`                     | Checks          | An execution target, credential or blueprint version failed its check                               |
+| `dev.lembos.check.recovered`                  | Checks          | A check that had failed passes again — never a check that had not failed                            |
+| `dev.lembos.instance.drifted`                 | Instances       | A drift check found a change made outside Lembos at a component's or a resource's instance          |
+| `dev.lembos.instance.drift-resolved`          | Instances       | That drift is gone: a later check found nothing changed, or a deployment put it back                |
+
+A workflow group is one part of a workflow's work: a component's or a resource's work in one slot, an environment's
+foundation, or a release going into one environment. Its events name the workflow, its attempt and the group, so two
+groups of one release are never read as one event sent twice. Drift is sent once for each finding: the scheduled drift
+check that finds the same drift again sends nothing.
 
 Every webhook is also sent `dev.lembos.webhook.verification`, the test event, which nobody subscribes to.
 
@@ -89,34 +91,37 @@ Each event is one `POST` to your URL, with the CloudEvent as its whole body, sen
 | `webhook-timestamp` | When this attempt was sent, in Unix seconds                                        |
 | `webhook-signature` | `v1,` and the signature; two of them, space-separated, while a rotated key retires |
 
-A failed run, for example:
+A failed deployment in one slot, for example:
 
 ```json
 {
   "specversion": "1.0",
   "id": "019a3b7c5e2f7d41a8c90b6e3f1d2a47",
   "source": "https://portal.example.org",
-  "type": "dev.lembos.run.failed",
-  "subject": "run/019a3b7c-1d20-7e55-9f0a-3c4b5d6e7f80",
+  "type": "dev.lembos.workflow.group.failed",
+  "subject": "group-execution/019a3b7c-1d20-7e55-9f0a-3c4b5d6e7f80",
   "time": "2026-10-31T14:02:17.512Z",
   "datacontenttype": "application/json",
-  "dataschema": "https://lembos.dev/schemas/events/dev.lembos.run.failed.v1.json",
+  "dataschema": "https://lembos.dev/schemas/events/dev.lembos.workflow.group.failed.v1.json",
   "data": {
-    "runId": "019a3b7c-1d20-7e55-9f0a-3c4b5d6e7f80",
-    "operation": "Apply",
+    "workflowId": "019a3b70-8f9e-7a6b-bc5d-4e3f2a1b0c9d",
+    "attempt": 1,
+    "groupExecutionId": "019a3b7c-1d20-7e55-9f0a-3c4b5d6e7f80",
+    "group": "slot-eu-west",
+    "workflowType": "Release",
     "subject": { "type": "component", "id": "0199f0a2-6b3c-7d14-8e25-4f36a7b8c9d0", "name": "ordering/order-api" },
     "environment": { "type": "environment", "id": "0199f0a1-2c3d-7e4f-9a5b-6c7d8e9f0a1b", "name": "acme/prod" },
     "slot": "eu-west",
-    "release": { "type": "release", "id": "019a3b70-8f9e-7a6b-bc5d-4e3f2a1b0c9d", "name": "ordering/20261031-1358" },
     "reason": "Step apply failed: Error acquiring the state lock.",
     "owner": { "id": "0199f09f-4a5b-7c6d-8e7f-9a0b1c2d3e4f", "name": "Ordering" },
-    "link": "https://portal.example.org/go?type=component&id=0199f0a2-6b3c-7d14-8e25-4f36a7b8c9d0&run=019a3b7c-1d20-7e55-9f0a-3c4b5d6e7f80&release=019a3b70-8f9e-7a6b-bc5d-4e3f2a1b0c9d"
+    "link": "https://portal.example.org/go?type=component&id=0199f0a2-6b3c-7d14-8e25-4f36a7b8c9d0&slot=eu-west&workflow=019a3b70-8f9e-7a6b-bc5d-4e3f2a1b0c9d"
   }
 }
 ```
 
-`source` is your Portal, and `link` opens what the event is about in it. Every field is always present: `release` is
-`null` for a run no release asked for. Names are as they were when the event happened.
+`source` is your Portal, and `link` opens what the event is about in it. Every field is always present: `slot` is
+`null` for a release going into an environment, which works in no one slot. Names are as they were when the event
+happened.
 
 ## Verify each request
 

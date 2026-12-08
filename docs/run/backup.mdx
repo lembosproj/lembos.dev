@@ -10,16 +10,21 @@ An installation keeps its state in five places. A backup needs all of them, take
 | PostgreSQL                        | Every service's database, and Temporal's workflows                          |
 | Redis                             | The Portal's key ring: without it, everyone is signed out                   |
 | The Secrets Helm does not make    | The setup job's keys and passwords, and those you made by hand              |
-| The Orchestrator's transcripts    | Each run's output, on its own volume                                        |
+| The Orchestrator's transcripts    | Each run's output, on its own volume or in a bucket                         |
 | The values                        | What the chart is installed with                                            |
 
-A managed PostgreSQL or Redis is backed up by its provider: use its point-in-time restore, and back up the Secrets,
-the transcripts and the values as below.
+The script below covers one setup only: the simple PostgreSQL, the simple Redis, and transcripts on the
+Orchestrator's volume (`<release>-orchestrator-transcripts`). It stops at once when the simple PostgreSQL or Redis is
+missing. Where any of the three is outside the cluster, back up each place yourself:
+
+- A managed PostgreSQL or Redis: use its provider's point-in-time restore.
+- Transcripts in an S3-compatible bucket or an Azure storage container: use that store's own backup.
+- The Secrets and the values: save them with `kubectl` and `helm`, as the script does.
 
 ## The script
 
 The deploy repository's [`scripts/backup-restore.sh`](https://github.com/lembosproj/deploy/blob/main/scripts/backup-restore.sh)
-does both for the simple PostgreSQL and Redis, with `kubectl` and `helm` against the cluster:
+does both for the simple PostgreSQL and Redis, with `kubectl`, `helm` and `python3` against the cluster:
 
 ```bash
 VERSION={{chartVersion}} ./backup-restore.sh backup ./lembos-backup

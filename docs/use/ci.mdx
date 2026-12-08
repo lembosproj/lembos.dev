@@ -188,8 +188,9 @@ service account and addresses default to the group's variables. The step sets th
 </Tabs>
 
 `component` is the qualified name the Portal shows, which stays the same from one installation to the
-next. `type` defaults to `OciImage`; `HelmChart` and `Archive` are the others. Each step's README lists
-every input and output.
+next. If the pipeline signs the build or makes a software bill of materials, `signature-ref` and `sbom-ref`
+(`signatureRef` and `sbomRef` on Azure Pipelines) say where they are. Each step's README lists every input and
+output.
 
 Pin the step to the tag of the platform release you run. Each release publishes the program the steps
 run, built against that release's API. The step downloads it for the runner, Linux or Windows on x64 or
@@ -204,7 +205,7 @@ ARM64, and checks it against the release's digest, so the job needs no .NET or o
   repositories keeps the digest the same.
 - **Refusals carry the platform's words.** The step fails with the API's own error in the log, and on
   GitHub and Azure Pipelines as an error on the run's summary too: a missing permission, a group the
-  account does not reach, an unknown component or type, or a digest that is not one.
+  account does not reach, an unknown component, or a digest that is not one.
 
 ## The call itself
 
@@ -215,7 +216,6 @@ and sends one mutation to `https://<orchestrator>/graphql`:
 mutation {
   publishArtifact(input: {
     componentId: "<the component's id>"
-    type: "OciImage"
     repository: "ghcr.io/acme/apps/order-api"
     digest: "sha256:…"
     tag: "1.4.2"

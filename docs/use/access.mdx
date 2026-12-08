@@ -86,17 +86,19 @@ group beneath it owns.
 ## Roles
 
 A **role** is a named set of permissions: *may this person do this kind of thing at all?* Lembos ships
-three roles for people:
+four roles for people:
 
-| Role              | For                                                                                   |
-|-------------------|---------------------------------------------------------------------------------------|
-| **Contributor**   | Product teams: describe software in the catalog, request runs, assemble and promote releases |
+| Role              | For                                                                                                                           |
+|-------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| **Viewer**        | Anybody who should see without touching: reads everything a person may read, and changes nothing                              |
+| **Contributor**   | Product teams: describe software in the catalog, request runs, trigger releases                                               |
 | **Maintainer**    | Platform teams: blueprints, execution targets, environments, placement rules and policies — and approving other people's runs |
-| **Administrator** | Everything a person can do, including managing users, groups, roles and service accounts |
+| **Administrator** | Everything a person can do, including managing users, groups, roles and service accounts                                      |
 
-You can create your own roles. See [Built-in roles](/docs/reference/roles) for details.
+Everybody starts as a Viewer, unless an operator chose another default. You can create your own roles. See
+[Built-in roles](/docs/reference/roles) for details.
 
-<Screenshot name="roles" ratio={2.6} alt="The roles: the built-in Administrator, Contributor and Maintainer, and the machine-only roles, each with its permission count." />
+<Screenshot name="roles" ratio={2.6} alt="The roles: the built-in Administrator, Contributor, Maintainer and Viewer, and the machine-only roles, each with its permission count." />
 
 Roles and ownership work together: a Contributor can deploy only what their groups own. And
 [policies](/docs/use/governance) add the last check — whether this particular change is allowed now.
@@ -182,11 +184,11 @@ assertion and asks for the token itself, with RSA and ECDSA keys alike.
 The Orchestrator budgets what each caller asks of it, too — every caller outside the platform, a service
 account or somebody's script alike:
 
-| Budget        | Per minute, by default                                          | Chart value                                |
-|---------------|-----------------------------------------------------------------|--------------------------------------------|
-| Query cost    | 300,000, summed from each query's cost; a query is at least 100 | `orchestrator.rateLimit.queryCost`         |
-| Changes       | 120, one per mutation field in a request                        | `orchestrator.rateLimit.mutations`         |
-| Subscriptions | 30 opened                                                       | `orchestrator.rateLimit.subscriptionOpens` |
+| Budget          | Per minute, by default                                          | Chart value                              |
+|-----------------|-----------------------------------------------------------------|------------------------------------------|
+| Query cost      | 300,000, summed from each query's cost; a query is at least 100 | `orchestrator.rateLimit.queryCost`       |
+| Changes         | 120, one per mutation field in a request                        | `orchestrator.rateLimit.mutations`       |
+| Unauthenticated | 60 requests from one address that are answered `401`            | `orchestrator.rateLimit.unauthenticated` |
 
 Over one, a request is refused with the error code `RATE_LIMITED` and a `retryAfter` in seconds, and over
 HTTP with a `429` and a `Retry-After`; a request sent as `application/json` gets the same error with a

@@ -87,9 +87,10 @@ ingress:
 
 One wildcard certificate instead goes in `ingress.tls.secretName`. Three more things need attention:
 
-- **Long-lived connections.** The Portal and the Orchestrator keep WebSockets open for as long as a session
-  lasts. The chart sets an hour-long timeout for ingress-nginx; for other controllers, set the equivalent
-  in `<service>.ingress.annotations`, or `gateway.timeouts` for a Gateway.
+- **Long-lived connections.** The Portal keeps a WebSocket open for as long as a session lasts. The chart sets
+  an hour-long timeout for ingress-nginx; for other controllers, set the equivalent in `portal.ingress.annotations`,
+  or `gateway.timeouts` for a Gateway. The Orchestrator needs nothing: its subscriptions are on an internal listener
+  that no Ingress reaches.
 - **More than one Portal replica** needs sticky sessions. `values-ha.yaml` shows the ingress-nginx
   annotations.
 - **HTTPS behind the ingress.** Each service serves HTTPS itself, with a certificate the setup job issues
@@ -131,7 +132,12 @@ kubectl -n lembos get secret lembos-secrets -o jsonpath='{.data.identity-admin-p
 
 Or set your own beforehand — see [Secrets and keys](/docs/install/secrets).
 
+Outside Development, an administrator needs an authenticator app to sign in with a password, so the first sign-in
+asks you to set one up before anything else. `platform.userManagement.secondFactor.requiredForAdministrators`
+decides it outright.
+
 From there, [invite people or connect a sign-in provider](/docs/install/sign-in), and read [Using Lembos](/docs/use).
 
-On Azure, a Terraform module makes everything this page assumes — the cluster, PostgreSQL, Redis and storage, the
-identities — and one more apply installs the chart: see [Install on Azure](/docs/install/azure).
+On AWS and on Azure, a Terraform module makes everything this page assumes — the cluster, PostgreSQL, Redis and
+storage, the identities — and one more apply installs the chart: see [Install on AWS](/docs/install/aws) and
+[Install on Azure](/docs/install/azure).
