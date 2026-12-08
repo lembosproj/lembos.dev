@@ -7,9 +7,6 @@ permissions:
 # make it in GitHub a required check for PR's
 on:
   pull_request:
-    paths:
-      - 'docs/**'
-      - '*.md'
     branches:
       - main
 
