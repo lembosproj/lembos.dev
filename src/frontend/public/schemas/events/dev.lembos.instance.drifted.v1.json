@@ -1,20 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lembos.dev/schemas/events/dev.lembos.run.cancelled.v1.json",
-  "title": "dev.lembos.run.cancelled",
-  "description": "A run was stopped, with nothing left running. Version 1.",
+  "$id": "https://lembos.dev/schemas/events/dev.lembos.instance.drifted.v1.json",
+  "title": "dev.lembos.instance.drifted",
+  "description": "A drift check found what stands at a component's or a resource's instance changed outside Lembos — by hand against the cloud or the cluster — or other drift than the check before it found. The same drift found again is not sent again. Version 1.",
   "type": "object",
   "properties": {
-    "runId": {
+    "instanceId": {
+      "description": "The instance: a component's or a resource's placement in a slot.",
       "type": "string",
       "format": "uuid"
     },
-    "operation": {
-      "description": "Apply or Destroy.",
-      "type": "string"
-    },
     "subject": {
-      "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
+      "description": "The component or resource placed there.",
       "type": "object",
       "properties": {
         "type": {
@@ -60,36 +57,14 @@
     "slot": {
       "type": "string"
     },
-    "release": {
-      "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
-      "type": [
-        "object",
-        "null"
-      ],
-      "properties": {
-        "type": {
-          "description": "The entity type, in the platform's kebab-case: component, resource, environment, release, execution-target, credential, blueprint, webhook.",
-          "type": "string"
-        },
-        "id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "type",
-        "id",
-        "name"
-      ]
+    "count": {
+      "description": "How many resources or objects it found changed, deleted or extra.",
+      "type": "integer"
     },
-    "reason": {
-      "type": [
-        "string",
-        "null"
-      ]
+    "checkWorkflowId": {
+      "description": "The drift check that found it.",
+      "type": "string",
+      "format": "uuid"
     },
     "owner": {
       "description": "The group that owns what the event is about.",
@@ -109,17 +84,17 @@
       ]
     },
     "link": {
+      "description": "The drift check in the Portal, with what it found.",
       "type": "string"
     }
   },
   "required": [
-    "runId",
-    "operation",
+    "instanceId",
     "subject",
     "environment",
     "slot",
-    "release",
-    "reason",
+    "count",
+    "checkWorkflowId",
     "owner",
     "link"
   ]

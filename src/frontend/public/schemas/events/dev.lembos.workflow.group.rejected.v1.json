@@ -1,16 +1,25 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lembos.dev/schemas/events/dev.lembos.run.approved.v1.json",
-  "title": "dev.lembos.run.approved",
-  "description": "A run was approved, and is applied next. Version 1.",
+  "$id": "https://lembos.dev/schemas/events/dev.lembos.workflow.group.rejected.v1.json",
+  "title": "dev.lembos.workflow.group.rejected",
+  "description": "A person said no where a group's policy asked them to agree: nothing an instance step group planned is applied, or a release does not go into the environment. Version 1.",
   "type": "object",
   "properties": {
-    "runId": {
+    "workflowId": {
       "type": "string",
       "format": "uuid"
     },
-    "operation": {
-      "description": "Apply or Destroy.",
+    "attempt": {
+      "type": "integer"
+    },
+    "groupExecutionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "group": {
+      "type": "string"
+    },
+    "workflowType": {
       "type": "string"
     },
     "subject": {
@@ -58,36 +67,14 @@
       ]
     },
     "slot": {
-      "type": "string"
-    },
-    "release": {
-      "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
+      "description": "The slot it works in; null for a release going into an environment.",
       "type": [
-        "object",
+        "string",
         "null"
-      ],
-      "properties": {
-        "type": {
-          "description": "The entity type, in the platform's kebab-case: component, resource, environment, release, execution-target, credential, blueprint, webhook.",
-          "type": "string"
-        },
-        "id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "type",
-        "id",
-        "name"
       ]
     },
-    "approvals": {
-      "description": "How many approvals it was given; zero where none was asked for.",
-      "type": "integer"
+    "reason": {
+      "type": "string"
     },
     "owner": {
       "description": "The group that owns what the event is about.",
@@ -111,13 +98,15 @@
     }
   },
   "required": [
-    "runId",
-    "operation",
+    "workflowId",
+    "attempt",
+    "groupExecutionId",
+    "group",
+    "workflowType",
     "subject",
     "environment",
     "slot",
-    "release",
-    "approvals",
+    "reason",
     "owner",
     "link"
   ]

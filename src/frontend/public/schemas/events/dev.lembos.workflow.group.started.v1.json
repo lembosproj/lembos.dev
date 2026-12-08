@@ -1,16 +1,25 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lembos.dev/schemas/events/dev.lembos.run.started.v1.json",
-  "title": "dev.lembos.run.started",
-  "description": "A run started executing its steps. Version 1.",
+  "$id": "https://lembos.dev/schemas/events/dev.lembos.workflow.group.started.v1.json",
+  "title": "dev.lembos.workflow.group.started",
+  "description": "An instance step group started: it works out its configuration and plans. Version 1.",
   "type": "object",
   "properties": {
-    "runId": {
+    "workflowId": {
       "type": "string",
       "format": "uuid"
     },
-    "operation": {
-      "description": "Apply or Destroy.",
+    "attempt": {
+      "type": "integer"
+    },
+    "groupExecutionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "group": {
+      "type": "string"
+    },
+    "workflowType": {
       "type": "string"
     },
     "subject": {
@@ -60,31 +69,6 @@
     "slot": {
       "type": "string"
     },
-    "release": {
-      "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
-      "type": [
-        "object",
-        "null"
-      ],
-      "properties": {
-        "type": {
-          "description": "The entity type, in the platform's kebab-case: component, resource, environment, release, execution-target, credential, blueprint, webhook.",
-          "type": "string"
-        },
-        "id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "type",
-        "id",
-        "name"
-      ]
-    },
     "owner": {
       "description": "The group that owns what the event is about.",
       "type": "object",
@@ -107,12 +91,14 @@
     }
   },
   "required": [
-    "runId",
-    "operation",
+    "workflowId",
+    "attempt",
+    "groupExecutionId",
+    "group",
+    "workflowType",
     "subject",
     "environment",
     "slot",
-    "release",
     "owner",
     "link"
   ]

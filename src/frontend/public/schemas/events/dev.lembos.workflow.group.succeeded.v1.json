@@ -1,11 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lembos.dev/schemas/events/dev.lembos.release.promoted.v1.json",
-  "title": "dev.lembos.release.promoted",
-  "description": "A release's promotion into a stage completed: every run it asked for, in every slot it covers, succeeded. Version 1.",
+  "$id": "https://lembos.dev/schemas/events/dev.lembos.workflow.group.succeeded.v1.json",
+  "title": "dev.lembos.workflow.group.succeeded",
+  "description": "An instance step group finished, and what it planned is in place. Version 1.",
   "type": "object",
   "properties": {
-    "release": {
+    "workflowId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "attempt": {
+      "type": "integer"
+    },
+    "groupExecutionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "group": {
+      "type": "string"
+    },
+    "workflowType": {
+      "type": "string"
+    },
+    "subject": {
       "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
       "type": "object",
       "properties": {
@@ -26,10 +43,6 @@
         "id",
         "name"
       ]
-    },
-    "promotionId": {
-      "type": "string",
-      "format": "uuid"
     },
     "environment": {
       "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
@@ -53,15 +66,8 @@
         "name"
       ]
     },
-    "stage": {
+    "slot": {
       "type": "string"
-    },
-    "slots": {
-      "description": "The slots the promotion covers, when it covers some: a release rolled out in waves is promoted once per wave. Empty when it covers every slot the environment admits.",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
     },
     "owner": {
       "description": "The group that owns what the event is about.",
@@ -85,11 +91,14 @@
     }
   },
   "required": [
-    "release",
-    "promotionId",
+    "workflowId",
+    "attempt",
+    "groupExecutionId",
+    "group",
+    "workflowType",
+    "subject",
     "environment",
-    "stage",
-    "slots",
+    "slot",
     "owner",
     "link"
   ]

@@ -1,20 +1,29 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lembos.dev/schemas/events/dev.lembos.run.awaiting-approval.v1.json",
-  "title": "dev.lembos.run.awaiting-approval",
-  "description": "A run planned a change that waits for somebody to approve it before it is applied. Version 1.",
+  "$id": "https://lembos.dev/schemas/events/dev.lembos.workflow.group.cancelled.v1.json",
+  "title": "dev.lembos.workflow.group.cancelled",
+  "description": "A person stopped an instance step group, and nothing of it is left running. Version 1.",
   "type": "object",
   "properties": {
-    "runId": {
+    "workflowId": {
       "type": "string",
       "format": "uuid"
     },
-    "operation": {
-      "description": "Apply or Destroy.",
+    "attempt": {
+      "type": "integer"
+    },
+    "groupExecutionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "group": {
+      "type": "string"
+    },
+    "workflowType": {
       "type": "string"
     },
     "subject": {
-      "description": "What the run acts on: a component, a resource, or an environment's own levels.",
+      "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
       "type": "object",
       "properties": {
         "type": {
@@ -60,29 +69,10 @@
     "slot": {
       "type": "string"
     },
-    "release": {
-      "description": "The release that asked for the run, where one did.",
+    "reason": {
       "type": [
-        "object",
+        "string",
         "null"
-      ],
-      "properties": {
-        "type": {
-          "description": "The entity type, in the platform's kebab-case: component, resource, environment, release, execution-target, credential, blueprint, webhook.",
-          "type": "string"
-        },
-        "id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "type",
-        "id",
-        "name"
       ]
     },
     "owner": {
@@ -103,17 +93,19 @@
       ]
     },
     "link": {
-      "description": "The run in the Portal.",
       "type": "string"
     }
   },
   "required": [
-    "runId",
-    "operation",
+    "workflowId",
+    "attempt",
+    "groupExecutionId",
+    "group",
+    "workflowType",
     "subject",
     "environment",
     "slot",
-    "release",
+    "reason",
     "owner",
     "link"
   ]

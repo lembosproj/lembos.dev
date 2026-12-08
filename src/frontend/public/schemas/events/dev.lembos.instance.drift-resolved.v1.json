@@ -1,11 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lembos.dev/schemas/events/dev.lembos.release.promotion.failed.v1.json",
-  "title": "dev.lembos.release.promotion.failed",
-  "description": "A release's promotion into a stage failed. Version 1.",
+  "$id": "https://lembos.dev/schemas/events/dev.lembos.instance.drift-resolved.v1.json",
+  "title": "dev.lembos.instance.drift-resolved",
+  "description": "What had drifted at a component's or a resource's instance no longer has: a drift check found nothing changed outside Lembos, or a deployment applied what its tool builds over what had changed. Version 1.",
   "type": "object",
   "properties": {
-    "release": {
+    "instanceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "subject": {
       "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
       "type": "object",
       "properties": {
@@ -26,10 +30,6 @@
         "id",
         "name"
       ]
-    },
-    "promotionId": {
-      "type": "string",
-      "format": "uuid"
     },
     "environment": {
       "description": "Something the event names: its entity type, its id, and what it was called when the event happened.",
@@ -53,17 +53,11 @@
         "name"
       ]
     },
-    "stage": {
+    "slot": {
       "type": "string"
     },
-    "slots": {
-      "description": "The slots the promotion covers, when it covers some: a release rolled out in waves is promoted once per wave. Empty when it covers every slot the environment admits.",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "reason": {
+    "resolvedBy": {
+      "description": "What put it right: Check, a drift check that found nothing changed, or Deployment.",
       "type": "string"
     },
     "owner": {
@@ -84,16 +78,16 @@
       ]
     },
     "link": {
+      "description": "The component or resource in the Portal.",
       "type": "string"
     }
   },
   "required": [
-    "release",
-    "promotionId",
+    "instanceId",
+    "subject",
     "environment",
-    "stage",
-    "slots",
-    "reason",
+    "slot",
+    "resolvedBy",
     "owner",
     "link"
   ]
