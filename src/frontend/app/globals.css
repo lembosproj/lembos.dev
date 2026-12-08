@@ -237,6 +237,17 @@
   --fd-layout-width: 100vw;
 }
 
+/* Fumadocs sizes a code block to its longest line and scrolls sideways, which hides the end of a long command behind
+   the copy button. Wrapped, the whole command is in view, and the copy button still copies it as written. */
+figure.shiki pre {
+  width: auto;
+}
+
+figure.shiki pre .line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @layer base {
   * {
     @apply border-border;

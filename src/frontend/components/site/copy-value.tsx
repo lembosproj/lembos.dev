@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, Copy } from "lucide-react"
+import { Check, Clipboard } from "lucide-react"
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button"
 
 import { cn } from "@/lib/utils"
@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils"
 /**
  * A value the reader types into the Portal, with a button that copies it. The
  * value is a prop, not children, so MDX keeps `{{ … }}` templates as text.
- * `plain` shows a sentence as text rather than as code.
+ * `plain` shows a sentence as text rather than as code. The icon is the one
+ * Fumadocs gives its code blocks, so every copy button on a page looks alike.
  */
 export function CopyValue({ value, plain }: { value: string; plain?: boolean }) {
   const [copied, onClick] = useCopyButton(() => navigator.clipboard.writeText(value))
-  const Icon = copied ? Check : Copy
+  const Icon = copied ? Check : Clipboard
 
   return (
     <span className="inline">
