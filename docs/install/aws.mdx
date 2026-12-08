@@ -10,6 +10,12 @@ install the chart and what it needs in the cluster, so one configuration gives a
 Terraform 1.7 or later and OpenTofu 1.8 or later. The [quickstart](/docs/quickstart) runs this same example in an
 emulated AWS account, so it shows what an install in your own account looks like.
 
+<Callout type="warn">
+The AWS module is a preview. Its tests pass and it installs into Floci's emulated AWS account, but it has not yet been
+applied to a real AWS account. If something differs in yours, please
+[open an issue](https://github.com/lembosproj/deploy/issues).
+</Callout>
+
 ## What the module makes
 
 | Resource                | How                                                                                                        |
