@@ -21,10 +21,12 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 16.x
+          node-version: 24
 
+      # Pinned: an unpinned install picks up every new rule upstream ships, which turns a pull request red for files
+      # it never touched. What is skipped is in .markdownlintignore, which the CLI reads on its own.
       - name: Run MarkdownLint
         run: |
           echo "::add-matcher::.github/workflows/markdownlint-problem-matcher.json"
-          npm i -g markdownlint-cli
-          markdownlint --ignore 'ui/node_modules/' --ignore 'leps/NNNN-template/' '**/*.md'
+          npm install --global markdownlint-cli@0.49.1
+          markdownlint '**/*.md'

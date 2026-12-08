@@ -1,0 +1,7 @@
+# The one ignore list. The MarkdownLint workflow runs markdownlint with no --ignore of its own, so this file is what
+# every run honours; markdownlint-cli reads it without being told to.
+#
+# The docs are MDX, which markdownlint does not read; it checks the repository's own Markdown. src/frontend/AGENTS.md
+# is written by Next.js for coding agents, not to this repository's rules.
+**/node_modules/**
+src/frontend/AGENTS.md
