@@ -13,13 +13,15 @@ same one. It is served by the Orchestrator at `https://<orchestrator>/graphql`, 
 
 Every field checks the caller's roles and what its groups reach, as the Portal does for a person.
 
-In the Portal, the **Platform API** page, opened from the version at the foot of the menu, has two tabs:
+In the Portal, the **Platform API** page, opened from the version at the foot of the menu, has three tabs:
 
+- **Getting started** shows this installation's endpoint, how to get a token, a first request to copy, and the
+  schema to download.
 - **Reference** shows the same schema with every description, grouped by module and searchable.
 - **Playground** runs a query as you, with your permissions, and counts against your API limits like a script of
-  yours. Each query in the reference has a **Try it** button that opens it there with a sample to start from, and
-  the queries the Portal itself runs are there as examples. The editor suggests fields and arguments and marks
-  mistakes as you type. It runs queries only.
+  yours. Each query in the reference has a **Try it** button that opens it there with a sample to start from, and a
+  new tab can start from one of the queries the Portal itself runs. Your open tabs are kept in your browser. The
+  editor suggests fields and arguments and marks mistakes as you type. It runs queries only.
 
 ## The schema
 
