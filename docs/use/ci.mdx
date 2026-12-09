@@ -9,13 +9,14 @@ the Portal. Each build is registered by its content digest, labelled by its tag,
 from: the repository, commit, ref and CI run. It then appears on the component's **Artifacts** tab, ready
 for a release.
 
-There is a ready-made step for three CI systems, each running the same program:
+There is a ready-made step for three CI systems, each in that system's own marketplace and each running the
+same program:
 
-| CI system       | Use                                                                                                                        |
-|-----------------|----------------------------------------------------------------------------------------------------------------------------|
-| GitHub Actions  | The [publish-artifact action](https://github.com/lembosproj/platform/tree/main/src/Integrations/GitHub/publish-artifact)   |
-| GitLab CI/CD    | The [publish-artifact template](https://github.com/lembosproj/platform/tree/main/src/Integrations/GitLab), included by URL |
-| Azure Pipelines | The [publish-artifact steps template](https://github.com/lembosproj/platform/tree/main/src/Integrations/AzureDevOps)       |
+| CI system       | Install from                                                                                               | Use                                         |
+|-----------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------|
+| GitHub Actions  | [GitHub Marketplace](https://github.com/marketplace/actions/publish-an-artifact-to-lembos)                 | `lembosproj/publish-artifact`               |
+| GitLab CI/CD    | [the CI/CD Catalog](https://gitlab.com/explore/catalog/lembosproj/ci)                                      | `gitlab.com/lembosproj/ci/publish-artifact` |
+| Azure Pipelines | [the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lembos.pipeline-tasks) | `LembosPublishArtifact@1`                   |
 
 Any other CI system can make the same call to the API; see [The call itself](#the-call-itself).
 
@@ -104,7 +105,7 @@ A secret is typed on one line, which a `.pem` file is not. Encode it with
     push: true
     tags: ghcr.io/acme/apps/order-api:${{ github.sha }}
 
-- uses: lembosproj/platform/src/Integrations/GitHub/publish-artifact@v{{platformVersion}}
+- uses: lembosproj/publish-artifact@v{{platformVersion}}
   with:
     client-id: ${{ secrets.LEMBOS_CLIENT_ID }}
     private-key: ${{ secrets.LEMBOS_PRIVATE_KEY }}
@@ -116,17 +117,17 @@ A secret is typed on one line, which a `.pem` file is not. Encode it with
     tag: ${{ github.sha }}
 ```
 
-GitHub hands an action only the secrets and variables named on its step, so the four are named there. The
-step's outputs are `artifact-id` and `coordinate`.
+Nothing is installed first: a workflow uses an action from GitHub Marketplace by naming it. GitHub hands an
+action only the secrets and variables named on its step, so the four are named there. The step's outputs are
+`artifact-id` and `coordinate`.
 
 </Tab>
 <Tab value="GitLab">
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/lembosproj/platform/v{{platformVersion}}/src/Integrations/GitLab/publish-artifact.yml
+  - component: gitlab.com/lembosproj/ci/publish-artifact@{{platformVersion}}
     inputs:
-      version: v{{platformVersion}}
       needs: [build]
       component: ordering/order-api
       repository: $CI_REGISTRY_IMAGE/order-api
@@ -143,24 +144,21 @@ build:
       dotenv: build.env
 ```
 
-The template adds a job, `publish-artifact`, which waits for the jobs in `needs` and takes the digest from
-their dotenv report. Give the release tag twice, in the URL and as `version`: GitLab does not tell an
-included file where it was included from. The job leaves `LEMBOS_ARTIFACT_ID` and `LEMBOS_COORDINATE` in
+The component adds a job, `publish-artifact`, which waits for the jobs in `needs` and takes the digest from
+their dotenv report. Nothing is installed first: a pipeline on gitlab.com includes a catalog component by
+its path. On a GitLab instance of your own, mirror the project `lembosproj/ci` into it and include the
+component from there. The job leaves `LEMBOS_ARTIFACT_ID` and `LEMBOS_COORDINATE` in
 a dotenv report of its own. It runs on Linux runners, in an image with glibc, `bash`, `curl` and `jq`; the
 default installs the last two each run.
 
 </Tab>
 <Tab value="Azure Pipelines">
 
-```yaml
-resources:
-  repositories:
-    - repository: lembos
-      type: github
-      name: lembosproj/platform
-      ref: refs/tags/v{{platformVersion}}
-      endpoint: github
+Install the **Lembos Pipeline Tasks** extension in your organisation first, from the Visual Studio
+Marketplace, at the version of the platform release you run. An Administrator of the organisation can install
+it, and anyone else can request it under **Organization settings → Extensions**.
 
+```yaml
 variables:
   - group: lembos
 
@@ -170,31 +168,37 @@ steps:
       echo "##vso[task.setvariable variable=IMAGE_DIGEST]$(jq -r '."containerimage.digest"' meta.json)"
     displayName: Build and push
 
-  - template: src/Integrations/AzureDevOps/publish-artifact.yml@lembos
-    parameters:
-      version: v{{platformVersion}}
+  - task: LembosPublishArtifact@1
+    name: lembos
+    inputs:
       component: ordering/order-api
       repository: acme.azurecr.io/apps/order-api
       digest: $(IMAGE_DIGEST)
       tag: $(Build.BuildNumber)
 ```
 
-`endpoint` is a GitHub service connection, which Azure Pipelines reads the template's repository through.
-Give the release tag twice, in `ref` and as `version`: a template is not told the ref it was read at. The
-service account and addresses default to the group's variables. The step sets the output variables
-`LEMBOS_ARTIFACT_ID` and `LEMBOS_COORDINATE`, read as `$(lembos.LEMBOS_ARTIFACT_ID)`.
+The service account and addresses default to the group's variables. The task sets the output variables
+`artifactId` and `coordinate`, read through its name as `$(lembos.artifactId)`. It needs no `bash` or other
+tools on the agent.
+
+An organisation that does not install extensions can use the same step as a
+[steps template](https://github.com/lembosproj/platform/tree/main/src/Integrations/AzureDevOps), read from
+the platform's repository through a GitHub service connection.
 
 </Tab>
 </Tabs>
 
 `component` is the qualified name the Portal shows, which stays the same from one installation to the
 next. If the pipeline signs the build or makes a software bill of materials, `signature-ref` and `sbom-ref`
-(`signatureRef` and `sbomRef` on Azure Pipelines) say where they are. Each step's README lists every input and
-output.
+(`signatureRef` and `sbomRef` on Azure Pipelines) say where they are. Each marketplace page lists every input
+and output.
 
-Pin the step to the tag of the platform release you run. Each release publishes the program the steps
-run, built against that release's API. The step downloads it for the runner, Linux or Windows on x64 or
-ARM64, and checks it against the release's digest, so the job needs no .NET or other setup.
+Use the version of the platform release you run: each version of the action, the component and the extension
+carries the platform release of the same number, and runs the program that release published, built against
+its API. `@v1` on GitHub and `@1` on GitLab follow the newest 1.x, which suits a platform that is kept up to
+date; Azure Pipelines runs the extension version installed in the organisation. The step downloads the program
+for the runner, Linux or Windows on x64 or ARM64, and checks it against the release's digest, so the job needs
+no .NET or other setup.
 
 ## What happens on a run
 
