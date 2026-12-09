@@ -31,6 +31,11 @@ as `contracts/orchestrator.schema.graphql` at the release's tag. For the release
 client from the file of the release you run. Each type, field and value carries a
 description, so the file also explains itself in a schema browser or an editor.
 
+Some values are strings that take one of a fixed set, such as an API's `type` or a list's `status` filter. Each says
+which in its description, "One of: OPEN_API, ASYNC_API, …", named as the API's own enums name them. Send them in that
+form or as written in the code (`OpenApi`), in any case. A value outside the set is refused, and the refusal names the
+accepted ones, in a filter as in a change.
+
 The server answers introspection too, but it serves a little more than the published file: a few fields that only
 the Portal's screens use, such as the counts on a tab. They are not part of what a release promises, so a client
 that builds on them may break on any release.
