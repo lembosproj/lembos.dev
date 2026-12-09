@@ -1,0 +1,70 @@
+---
+title: The API
+description: Where Lembos's GraphQL API is, what a release promises a client that uses it, and how it answers.
+---
+
+Everything the Portal does goes through one GraphQL API, and a script, a pipeline or an integration can use the
+same one. It is served by the Orchestrator at `https://<orchestrator>/graphql`. A client signs in as a
+[service account](/docs/use/access#service-accounts) and [obtains a token](/docs/use/access#obtaining-a-token) for
+it; every field checks the account's roles and what its groups reach, as the Portal does for a person.
+
+## The schema
+
+The schema a client may build on is published with each [release](https://github.com/lembosproj/platform/releases),
+as `contracts/orchestrator.schema.graphql` at the release's tag. For the release this site describes, that is
+`https://github.com/lembosproj/platform/blob/v{{platformVersion}}/contracts/orchestrator.schema.graphql`. Generate a
+client from the file of the release you run. Each type, field and value carries a
+description, so the file also explains itself in a schema browser or an editor.
+
+The server answers introspection too, but it serves a little more than the published file: a few fields that only
+the Portal's screens use, such as the counts on a tab. They are not part of what a release promises, so a client
+that builds on them may break on any release.
+
+## What a release promises
+
+Lembos's version is `major.minor.patch`. **Within a major version, nothing in the published schema is removed or
+changed so that a client built against it stops working.** A field or an argument that is to go is first marked
+`@deprecated`, with the reason and what replaces it, and is removed only in the next major version.
+
+A minor release may add things, and a client must accept them:
+
+- **A new value in an enum the API returns.** Treat a value you do not know as "something else", not as an error. A
+  client that fails on it breaks on the next release that adds one.
+- **A new member of a union, or a new type that implements an interface.** The `MutationError` union above all: a
+  rule that a client needs to tell apart gets a typed error of its own.
+- **New fields, new types, and new optional arguments and input fields.**
+
+## How a mutation answers
+
+Every mutation takes one `input` and answers with a payload: what it made or changed, and `errors`, the reasons it
+was refused. **A refusal is not a GraphQL error**, so a client that checks only the response's `errors` takes a
+refused change for a done one. Read the payload's `errors` too:
+
+| Error                | What it means                                          | What to do                                      |
+|----------------------|--------------------------------------------------------|-------------------------------------------------|
+| `ValidationError`    | The input is malformed; `fieldErrors` names each field | Fix the input                                   |
+| `NotFoundError`      | Something the input names does not exist               | Check the id or name                            |
+| `RuleViolationError` | Well-formed, but the platform refuses it now           | Change the state first; it fails again as it is |
+| `ConcurrencyError`   | Somebody changed it first                              | Read it again, then retry                       |
+
+Every error has a `message`, written to be shown to a person. A request the server refuses as a whole, and every
+refused query, comes back as a GraphQL error with a code in its `extensions`: `UNAUTHENTICATED`, `FORBIDDEN`,
+`VALIDATION`, `NOT_FOUND`, `CONFLICT` or `RATE_LIMITED`. `FORBIDDEN` does not say which check refused, so a caller
+cannot learn the shape of the guardrails by probing them.
+
+## Lists
+
+Every list is a connection: `components(first, after)` answers with `nodes` (or `edges`), `pageInfo` and
+`totalCount`. Page with the cursors in `pageInfo`, not by counting rows: a row added while you page neither repeats
+nor skips one. A page holds at most 50 rows, and 25 when you name no size; a larger `first` or `last` is refused.
+`pageInfo.forwardCursors` and `backwardCursors` give the cursors of up to five pages either way, which is enough for
+a numbered pager.
+
+## Limits
+
+- **Size.** A request is refused before it runs when its cost passes 5,000 or it nests deeper than 16. Every list is
+  priced at a full page, so a list inside a list is refused: ask for the inner list per row in a second request.
+- **Rate.** A service account has windows: one for the cost of its queries and one for its mutations. A request
+  over a window is refused with `RATE_LIMITED`, which says when to retry, with `retryAfter` in seconds in the
+  `extensions`. A client asking for `application/graphql-response+json` also gets HTTP `429` with `Retry-After`.
+  The operator of an installation sets the windows, and can exempt a client they have sized.

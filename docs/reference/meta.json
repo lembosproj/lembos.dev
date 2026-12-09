@@ -1,4 +1,8 @@
 {
   "title": "Reference",
-  "pages": ["roles", "glossary"]
+  "pages": [
+    "api",
+    "roles",
+    "glossary"
+  ]
 }
