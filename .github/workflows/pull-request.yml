@@ -90,7 +90,9 @@ jobs:
 
       - name: Merge
         if: steps.update.outputs.update-type != 'version-update:semver-major'
-        run: gh pr merge --squash "$PR_URL"
+        # --auto: merged once every check the branch ruleset requires has passed, the docs lint's workflow
+        # included, rather than refused while it still runs.
+        run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
