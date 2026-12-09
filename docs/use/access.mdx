@@ -195,3 +195,37 @@ HTTP with a `429` and a `Retry-After`; a request sent as `application/json` gets
 `200`. Each replica of the Orchestrator counts for itself. The Portal and the platform's own accounts are not
 budgeted, and an operator can leave an integration they trust out by its client id, in
 `orchestrator.rateLimit.exemptClients`.
+
+### Signing in from a tool as yourself
+
+A script, a GraphQL client such as Altair, Insomnia or Bruno, or a command you run yourself can act as **you**,
+with your roles and your reach, instead of as a service account. It signs in as the `lembos-cli` client, which
+every installation has, with the device flow: the tool shows a code, and you approve it in your browser, where you
+sign in as usual, second factor included. Nothing the tool holds is your password.
+
+```bash
+# 1. Ask for a code. The answer holds device_code, user_code and verification_uri_complete.
+curl -s "$ISSUER/connect/device" -d client_id=lembos-cli -d scope="openid offline_access platform"
+
+# 2. Open verification_uri_complete in a browser, sign in, check that the code matches, and approve.
+
+# 3. Ask for the token every few seconds. authorization_pending means you have not approved yet.
+curl -s "$ISSUER/connect/token" \
+  -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+  -d client_id=lembos-cli \
+  -d device_code="$DEVICE_CODE"
+```
+
+The reply's `access_token` is a bearer token for the API, good for a few minutes, and its `refresh_token` gets the
+next one for seven days without asking you again:
+
+```bash
+curl -s "$ISSUER/connect/token" \
+  -d grant_type=refresh_token \
+  -d client_id=lembos-cli \
+  -d refresh_token="$REFRESH_TOKEN"
+```
+
+Everything the tool does is recorded as you, and it is budgeted like any script of yours. If you are archived or
+locked out, the next refresh is refused, so the tool's access ends within minutes. A pipeline should use a
+[service account](#service-accounts) instead, so that it does not act as whoever signed it in last.

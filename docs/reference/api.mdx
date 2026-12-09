@@ -4,9 +4,22 @@ description: Where Lembos's GraphQL API is, what a release promises a client tha
 ---
 
 Everything the Portal does goes through one GraphQL API, and a script, a pipeline or an integration can use the
-same one. It is served by the Orchestrator at `https://<orchestrator>/graphql`. A client signs in as a
-[service account](/docs/use/access#service-accounts) and [obtains a token](/docs/use/access#obtaining-a-token) for
-it; every field checks the account's roles and what its groups reach, as the Portal does for a person.
+same one. It is served by the Orchestrator at `https://<orchestrator>/graphql`, and every request carries a token:
+
+- **A pipeline or an integration** signs in as a [service account](/docs/use/access#service-accounts) and
+  [obtains a token](/docs/use/access#obtaining-a-token) for it.
+- **You, from a script or a GraphQL client**, [sign in as yourself](/docs/use/access#signing-in-from-a-tool-as-yourself)
+  with the device flow.
+
+Every field checks the caller's roles and what its groups reach, as the Portal does for a person.
+
+In the Portal, the **Platform API** page, opened from the version at the foot of the menu, has two tabs:
+
+- **Reference** shows the same schema with every description, grouped by module and searchable.
+- **Playground** runs a query as you, with your permissions, and counts against your API limits like a script of
+  yours. Each query in the reference has a **Try it** button that opens it there with a sample to start from, and
+  the queries the Portal itself runs are there as examples. The editor suggests fields and arguments and marks
+  mistakes as you type. It runs queries only.
 
 ## The schema
 
