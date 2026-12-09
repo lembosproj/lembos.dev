@@ -117,3 +117,103 @@ above. The chart checks for the Operator before it renders the rule; a Prometheu
   exactly this pipeline when `observability` is on: the collectors, Prometheus with the alerts, Loki, Tempo, and
   Grafana with every dashboard.
 </Callout>
+
+## What the dashboards and alerts read
+
+A pipeline that keeps only some of what it is sent, to keep storage down, should keep these, or a panel or an
+alert goes quiet without saying why. A histogram is listed once; keep its `_bucket`, `_sum` and `_count` series, and
+the `le` label. Names are as Prometheus stores OpenTelemetry metrics: dots become underscores, and the unit and
+`_total` are appended. Beside each is where it is read: a dashboard by name, or the alerts.
+
+**Lembos's services, over OTLP**
+
+- `aspnetcore_authentication_authenticate_duration_seconds` (histogram): Identity
+- `aspnetcore_authentication_sign_ins_total`: Identity
+- `aspnetcore_components_circuit_active`: Portal
+- `aspnetcore_components_circuit_connected`: Portal
+- `aspnetcore_components_handle_event_duration_seconds` (histogram): Portal
+- `aspnetcore_components_navigate_total`: Portal
+- `aspnetcore_components_render_diff_duration_seconds` (histogram): Portal
+- `aspnetcore_identity_user_update_duration_seconds` (histogram): Identity
+- `aspnetcore_rate_limiting_requests_total`: Identity, Portal
+- `db_client_connection_count`: Identity, Orchestrator
+- `db_client_connection_max`: Identity, Orchestrator
+- `db_client_operation_duration_seconds` (histogram): Identity, Orchestrator
+- `dotnet_exceptions_total`: Identity, Orchestrator, Portal
+- `dotnet_gc_last_collection_heap_size_bytes`: Identity, Orchestrator, Portal
+- `dotnet_thread_pool_queue_length`: Identity, Orchestrator, Portal
+- `dotnet_thread_pool_thread_count`: Identity, Orchestrator, Portal
+- `http_client_request_duration_seconds` (histogram): Identity, Orchestrator, Portal
+- `http_server_active_requests`: Identity, Orchestrator, Portal
+- `http_server_request_duration_seconds` (histogram): Identity, Orchestrator, All platform, Portal
+- `lembos_directory_sync_failures_total`: alerts, Worker
+- `lembos_directory_sync_last_success_age_seconds`: alerts, Worker
+- `lembos_http_stream_duration_seconds` (histogram): Orchestrator, Portal
+- `lembos_http_streams_active`: Orchestrator, Portal
+- `lembos_sweeps_failures_total`: Worker
+- `lembos_sweeps_last_success_age_seconds`: Worker
+- `lembos_tool_step_duration_seconds` (histogram): All platform, Worker
+- `lembos_workflow_triggers_failed_total`: Identity, Orchestrator, All platform
+- `lembos_workflow_triggers_oldest_age_seconds`: alerts, Identity, Orchestrator
+- `lembos_workflow_triggers_pending`: Identity, Orchestrator, All platform
+- `lembos_workflow_triggers_started_total`: Identity, Orchestrator, All platform
+- `signalr_server_active_connections`: Portal
+- `temporal_activity_execution_failed_total`: Worker
+- `temporal_activity_execution_latency_seconds` (histogram): Worker
+- `temporal_activity_schedule_to_start_latency_seconds` (histogram): Worker
+- `temporal_request_failure_total`: Orchestrator
+- `temporal_request_total`: Orchestrator
+- `temporal_worker_task_slots_used`: Worker
+- `temporal_workflow_completed_total`: Worker
+- `temporal_workflow_failed_total`: Worker
+
+**Kubernetes, from the collector's cluster and kubelet receivers**
+
+- `k8s_container_memory_limit_bytes`: Identity, Orchestrator, Portal, Worker
+- `k8s_container_ready`: All platform
+- `k8s_container_restarts`: alerts, Identity, Orchestrator, All platform, Portal, Worker
+- `k8s_deployment_available`: alerts, Identity, Orchestrator, All platform, Portal, Worker
+- `k8s_deployment_desired`: alerts, All platform
+- `k8s_hpa_current_replicas`: Worker
+- `k8s_pod_cpu_usage`: Identity, Orchestrator, Portal, Worker
+- `k8s_pod_memory_working_set_bytes`: Identity, Orchestrator, Portal, Worker
+- `k8s_pod_phase`: All platform
+- `k8s_volume_available_bytes`: Worker
+- `k8s_volume_capacity_bytes`: Worker
+
+**Temporal's server, scraped from its own endpoint (`job="temporal"`)**
+
+- `approximate_backlog_age_seconds`: Temporal, Worker
+- `approximate_backlog_count`: alerts, All platform, Temporal, Worker
+- `persistence_error_with_type_total`: Temporal
+- `persistence_latency` (histogram): Temporal
+- `persistence_sql_in_use`: Temporal
+- `persistence_sql_max_open_conn`: Temporal
+- `persistence_sql_open_conn`: Temporal
+- `poll_latency` (histogram): Temporal
+- `service_error_with_type_total`: Temporal
+- `service_latency` (histogram): Temporal
+- `service_requests_total`: Temporal
+- `state_transition_count` (histogram): Temporal
+- `task_latency_queue` (histogram): Temporal
+- `task_queue_started_total`: Temporal
+- `workflow_cancel_total`: Temporal
+- `workflow_failed_total`: Temporal
+- `workflow_success_total`: Temporal
+- `workflow_terminate_total`: Temporal
+- `workflow_timeout_total`: Temporal
+
+**Span metrics, from Tempo's metrics generator**
+
+- `traces_spanmetrics_calls_total`: Orchestrator
+- `traces_spanmetrics_latency` (histogram): Orchestrator
+
+**Labels the queries select and group on**: `activity_type`, `alertname`, `alertstate`, `aspnetcore_authentication_result`, `aspnetcore_authentication_scheme`, `aspnetcore_components_route`, `aspnetcore_components_type`, `aspnetcore_identity_result`, `aspnetcore_identity_user_update_type`, `aspnetcore_rate_limiting_result`, `db_client_connection_state`, `error_type`, `fleet`, `gc_heap_generation`, `http_response_status_code`, `http_route`, `k8s_container_status_last_terminated_reason`, `k8s_deployment_name`, `k8s_hpa_name`, `k8s_namespace_name`, `k8s_pod_name`, `k8s_volume_name`, `lembos_stream_type`, `namespace`, `operation`, `outcome`, `partition`, `server_address`, `service`, `service_name`, `service_namespace`, `signalr_transport`, `span_name`, `status_code`, `step`, `sweep`, `task_queue`, `task_type`, `taskqueue`, `worker_type`, `workflow_type`.
+
+**Logs**: the stream labels `service_name`, `service_namespace`, and the fields `detected_level`, `severity_text`.
+
+**Traces**: the span attributes `kind`, `name`, `resource.service.name`, `resource.service.namespace`, `status`.
+
+The list is printed from the chart's dashboards and alert rules by
+[`scripts/dashboard-telemetry.mjs`](https://github.com/lembosproj/deploy/blob/main/scripts/dashboard-telemetry.mjs),
+so it changes when they do.
