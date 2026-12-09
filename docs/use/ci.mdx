@@ -12,11 +12,11 @@ for a release.
 There is a ready-made step for three CI systems, each in that system's own marketplace and each running the
 same program:
 
-| CI system       | Install from                                                                                               | Use                                         |
-|-----------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| GitHub Actions  | [GitHub Marketplace](https://github.com/marketplace/actions/publish-an-artifact-to-lembos)                 | `lembosproj/publish-artifact`               |
-| GitLab CI/CD    | [the CI/CD Catalog](https://gitlab.com/explore/catalog/lembosproj/ci)                                      | `gitlab.com/lembosproj/ci/publish-artifact` |
-| Azure Pipelines | [the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lembos.pipeline-tasks) | `LembosPublishArtifact@1`                   |
+| CI system       | Install from                                                                                               | Use                                                     |
+|-----------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
+| GitHub Actions  | [GitHub Marketplace](https://github.com/marketplace/actions/lembos-ci)                                     | `lembosproj/lembos-action`, `command: publish-artifact` |
+| GitLab CI/CD    | [the CI/CD Catalog](https://gitlab.com/explore/catalog/lembosproj/ci)                                      | `gitlab.com/lembosproj/ci/publish-artifact`             |
+| Azure Pipelines | [the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lembos.pipeline-tasks) | `LembosPublishArtifact@1`                               |
 
 Any other CI system can make the same call to the API; see [The call itself](#the-call-itself).
 
@@ -105,8 +105,9 @@ A secret is typed on one line, which a `.pem` file is not. Encode it with
     push: true
     tags: ghcr.io/acme/apps/order-api:${{ github.sha }}
 
-- uses: lembosproj/publish-artifact@v{{platformVersion}}
+- uses: lembosproj/lembos-action@v{{platformVersion}}
   with:
+    command: publish-artifact
     client-id: ${{ secrets.LEMBOS_CLIENT_ID }}
     private-key: ${{ secrets.LEMBOS_PRIVATE_KEY }}
     identity-url: ${{ vars.LEMBOS_IDENTITY_URL }}
@@ -117,9 +118,10 @@ A secret is typed on one line, which a `.pem` file is not. Encode it with
     tag: ${{ github.sha }}
 ```
 
-Nothing is installed first: a workflow uses an action from GitHub Marketplace by naming it. GitHub hands an
-action only the secrets and variables named on its step, so the four are named there. The step's outputs are
-`artifact-id` and `coordinate`.
+Nothing is installed first: a workflow uses an action from GitHub Marketplace by naming it. The action,
+**Lembos CI**, runs the command that `command` names. GitHub hands an action only the secrets and variables
+named on its step, so the four are named there. The step's outputs for `publish-artifact` are `artifact-id`
+and `coordinate`.
 
 </Tab>
 <Tab value="GitLab">
