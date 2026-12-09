@@ -35,7 +35,7 @@ spec version: the one in force, or one you choose. Make it with **New release** 
 A resource's release is made when you publish a spec version of it.
 
 A release lays out its whole path when it is made, and its contents are fixed from then on. Each environment on the
-path has an **entry gate** and an **exit gate**. The entry gate checks promotion-time policies, and waits for
+path has an **entry gate** and an **exit gate**. The entry gate checks on-release policies, and waits for
 approvals and for the environment to be free. Then each slot is deployed, and the exit gate lets the next
 environment start.
 

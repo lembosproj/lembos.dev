@@ -225,9 +225,21 @@ mutation {
       sourceRef: "refs/heads/main"
       buildRef: "<the run's URL>"
     }
-  }) { id coordinate }
+  }) {
+    artifact { id coordinate }
+    errors {
+      __typename
+      ... on Error { message }
+      ... on ValidationError { fieldErrors { field messages } }
+    }
+  }
 }
 ```
+
+A mutation answers with a payload: what it made, or in `errors` why it was refused. A refusal is not a GraphQL error,
+so a call that checks only the response's `errors` field takes a refused artifact for a published one. Read the
+payload's `errors` too: `ValidationError` names the fields to fix, `RuleViolationError` a rule the platform keeps,
+`NotFoundError` a component it cannot find, and `ConcurrencyError` a change that came first, worth sending again.
 
 `ownerId` may be left out; the artifact then belongs to the component's owner. To go from a name to an id,
 ask `componentByName(name: "ordering/order-api") { id }` first.
