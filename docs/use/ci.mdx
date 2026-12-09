@@ -183,6 +183,11 @@ The service account and addresses default to the group's variables. The task set
 `artifactId` and `coordinate`, read through its name as `$(lembos.artifactId)`. It needs no `bash` or other
 tools on the agent.
 
+The task reads where the build came from — the repository, commit, branch and run — from the build's own
+variables. A classic release pipeline is not a build and has no repository of its own. There, set
+`LEMBOS_SOURCE_REPOSITORY` as a pipeline variable, and `LEMBOS_SOURCE_COMMIT` and `LEMBOS_SOURCE_REF` unless a
+linked build artifact gives the commit and branch.
+
 An organisation that does not install extensions can use the same step as a
 [steps template](https://github.com/lembosproj/platform/tree/main/src/Integrations/AzureDevOps), read from
 the platform's repository through a GitHub service connection.
