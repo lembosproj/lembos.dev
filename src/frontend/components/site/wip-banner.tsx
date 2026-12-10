@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { site } from "@/lib/site"
 
 /**
- * The honest status line: what has been released, and that it is early.
+ * Which platform release is out, with the way to try it. Nothing shows before a release is read.
  *
  * On the landing page it sits above the sticky header rather than inside it,
  * so it scrolls away and the notice is not permanently spending the top of
@@ -40,7 +40,7 @@ export function WipBanner({ pinned = false }: { pinned?: boolean }) {
     }
   }, [pinned, visible])
 
-  if (!visible) return null
+  if (!visible || !site.release) return null
 
   return (
     <div
@@ -54,20 +54,7 @@ export function WipBanner({ pinned = false }: { pinned?: boolean }) {
       <div className="container flex items-center justify-center gap-x-2 py-2 pr-8 text-center text-xs sm:text-sm">
         <span className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-primary sm:block" />
         <p className="text-pretty text-muted-foreground">
-          {site.release ? (
-            <>
-              <span className="text-foreground">Lembos {site.release} is out.</span>{" "}
-              <span className="hidden sm:inline">
-                An early release: pre-1.0, so expect changes between versions.{" "}
-              </span>
-              <span className="sm:hidden">Pre-1.0. </span>
-            </>
-          ) : (
-            <>
-              <span className="text-foreground">Lembos is not released yet.</span>{" "}
-              <span className="hidden sm:inline">The first release is coming; meanwhile, the quickstart runs the current build. </span>
-            </>
-          )}
+          <span className="text-foreground">Lembos {site.release} is out.</span>{" "}
           <Link
             href="/docs/quickstart"
             className="whitespace-nowrap text-primary underline-offset-4 hover:underline"
