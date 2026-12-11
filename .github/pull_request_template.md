@@ -3,6 +3,10 @@
 ## Summary of Change  
 Please include a summary of the change, along with the relevant motivation and context.  
 
+## Contributor License Agreement  
+
+- [ ] **CLA Signed**: I have read and agree to the [Lembos Contributor License Agreement](https://github.com/lembosproj/platform/blob/main/CLA.md) and I understand that my contributions are licensed under the terms of the Project.
+
 ## PR Type  
 Select the type of change you are making (use `x` to mark the appropriate box):  
 
