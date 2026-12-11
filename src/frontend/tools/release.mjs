@@ -20,9 +20,9 @@ import { fileURLToPath } from "node:url"
 const REPOSITORY = "lembosproj/deploy"
 const KEEP = 10
 
-// A workflow's own token reads only its own repository, so while deploy is private the build is given one that
-// may read it; GITHUB_TOKEN still spares a public repository's reads the anonymous rate limit.
-const TOKEN = process.env.DEPLOY_READ_TOKEN || process.env.GITHUB_TOKEN
+// Deploy is public, so any token reads it; one spares a busy runner address the anonymous rate limit. Locally none is
+// needed.
+const TOKEN = process.env.GITHUB_TOKEN
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "lib", "release.json")
 
@@ -35,7 +35,7 @@ async function get(path, accept) {
 
   if (response.status === 404)
     throw new Error(
-      `${url} answered 404: the repository is private and the build has no token that may read it (DEPLOY_READ_TOKEN)`,
+      `${url} answered 404: the repository is missing or not public`,
     )
 
   if (!response.ok) throw new Error(`${url} answered ${response.status}`)
