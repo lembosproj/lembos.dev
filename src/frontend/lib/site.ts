@@ -41,7 +41,7 @@ export const docsLinks = [
 
 export const projectLinks = [
   { href: `${site.deploy}/blob/main/CONTRIBUTING.md`, label: "Contributing" },
-  { href: `${site.deploy}/blob/main/CODE-OF-CONDUCT.md`, label: "Code of conduct" },
+  { href: `${site.org}/.github/blob/main/CODE_OF_CONDUCT.md`, label: "Code of conduct" },
   { href: `${site.deploy}/blob/main/CLA.md`, label: "Contributor licence agreement" },
   { href: `${site.deploy}/blob/main/LICENSE`, label: "Apache 2.0 licence" },
 ] as const
