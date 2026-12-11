@@ -12,9 +12,7 @@ export const site = {
   tagline: "The control plane for how software is deployed, configured and governed.",
   description:
     "Lembos is an open-source internal developer platform built on versioned building blocks. It records what should be running, observes what is, and closes the gap.",
-  // The platform repository is private for now, so the chart that installs it
-  // is the public entry point.
-  deploy: "https://github.com/lembosproj/deploy",
+  platform: "https://github.com/lembosproj/platform",
   org: "https://github.com/lembosproj",
   email: "info@lembos.dev",
   license: "Apache 2.0",
@@ -40,8 +38,8 @@ export const docsLinks = [
 ] as const
 
 export const projectLinks = [
-  { href: `${site.deploy}/blob/main/CONTRIBUTING.md`, label: "Contributing" },
+  { href: `${site.platform}/blob/main/CONTRIBUTING.md`, label: "Contributing" },
   { href: `${site.org}/.github/blob/main/CODE_OF_CONDUCT.md`, label: "Code of conduct" },
-  { href: `${site.deploy}/blob/main/CLA.md`, label: "Contributor licence agreement" },
-  { href: `${site.deploy}/blob/main/LICENSE`, label: "Apache 2.0 licence" },
+  { href: `${site.platform}/blob/main/CLA.md`, label: "Contributor licence agreement" },
+  { href: `${site.platform}/blob/main/LICENSE`, label: "Apache 2.0 licence" },
 ] as const
