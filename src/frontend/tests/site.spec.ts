@@ -114,3 +114,38 @@ test.describe("docs", () => {
     expect(errors).toEqual([])
   })
 })
+
+test.describe("blog", () => {
+  test("lists the posts, and every post renders with its screenshots", async ({ page }) => {
+    const errors = watchErrors(page)
+    await page.goto("/blog")
+    await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeVisible()
+
+    const links = page.locator("main ol").getByRole("link")
+    await expect(links.first()).toBeVisible()
+    const hrefs = await links.evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")!))
+
+    for (const href of hrefs) {
+      const response = await page.goto(href)
+      expect(response?.status(), href).toBe(200)
+      await expect(page.getByRole("heading", { level: 1 }), href).toBeVisible()
+
+      // Each screenshot is a light and a dark image, one of them hidden and loaded lazily, so each is asked for directly.
+      const sources = await page.locator('main img[src*="/portal/"]').evaluateAll((images) =>
+        images.map((image) => image.getAttribute("src")!),
+      )
+      for (const source of new Set(sources)) {
+        expect((await page.request.get(source)).status(), `${href} → ${source}`).toBe(200)
+      }
+    }
+    expect(errors).toEqual([])
+  })
+
+  test("publishes a feed that names every post", async ({ page }) => {
+    const feed = await (await page.request.get("/blog/rss.xml")).text()
+    expect(feed).toContain("<rss version=\"2.0\">")
+    await page.goto("/blog")
+    for (const href of await page.locator("main ol").getByRole("link").evaluateAll((a) => a.map((x) => x.getAttribute("href")!)))
+      expect(feed).toContain(href)
+  })
+})

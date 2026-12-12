@@ -31,6 +31,8 @@ export const metadata: Metadata = {
   },
   description: site.description,
   metadataBase: new URL(site.url),
+  // So feed readers find the blog's feed from any page.
+  alternates: { types: { "application/rss+xml": [{ url: "/blog/rss.xml", title: `${site.name} blog` }] } },
   applicationName: site.name,
   keywords: [
     "internal developer platform",

@@ -1,0 +1,86 @@
+---
+title: "Lembos 1.0: the portal is the thing that's applied"
+description: An open-source internal developer platform that records what should run in every environment, observes what does, and closes the gap.
+date: "2026-12-12"
+author: Edmond
+---
+
+Lembos 1.0 is out, free and open source under the Apache 2.0 licence.
+
+Lembos is an internal developer platform. Many platforms stop at a catalog: a list of services with links to where
+things really happen, while pipelines, GitOps repositories and Terraform workspaces decide what runs. The two drift
+apart, and the portal ends up as documentation that is sometimes wrong. Lembos is also the system that controls how
+software is deployed, configured and governed. It records the software you have and the shape it should take in every
+environment, observes what is actually there, and closes the gap between the two.
+
+## What it does
+
+- **Everything is versioned.** Components, resources and environments are built from blueprints — a Terraform or
+  OpenTofu module, or a Helm chart — with typed inputs and outputs. A change is a new version, checked before it is
+  published, so nothing changes under you.
+- **Environments as code, previewed first.** An environment is built from its own blueprint, from development to
+  production, and previewed against the live account before it is published. Lembos runs the tools itself, in AWS,
+  Azure, Google Cloud, Kubernetes and Cloudflare.
+- **Releases along a path.** A release moves through its environments with gates, approvals and ordering between
+  slots, as a durable workflow that survives a restart and can be cancelled or retried.
+- **Drift, said plainly.** What should run and what does run are two facts, so every placement says whether it is out
+  of date, what changed, and what to do next.
+- **Access in three layers.** Roles say what someone may do, group ownership says what they reach, and versioned
+  policies say whether a change is allowed now — with an audit log of who did what. People sign in with GitHub,
+  GitLab, Microsoft Entra ID, Okta, Keycloak and others.
+- **One API for all of it.** Everything the Portal does goes through a GraphQL API with a published contract, and the
+  Portal has a playground that runs queries as you. A CI step for GitHub Actions, GitLab CI and Azure Pipelines
+  registers each build as it is pushed, ready to release.
+
+## How a change reaches production
+
+A team defines its component once and publishes a spec version: which blueprint, which values, which environments.
+Publishing checks it against the blueprint's typed inputs. A release then takes that version along the environments'
+path — development, staging, production — waiting at each gate for its checks or an approval, and the platform runs
+Terraform, OpenTofu or Helm for each step itself, as a durable workflow that survives a restart. Every step's output
+is kept, and the release's page shows where it is and why.
+
+<Screenshot
+  name="releases"
+  ratio={2.6}
+  alt="A release that went from the sandbox into production, where it deployed to the eu-west slot first and eu-north second."
+/>
+
+Once it runs, what is there is observed and kept apart from what should be. When someone scales a Deployment by hand,
+the instance says so, and says what its release applied:
+
+<Screenshot
+  name="drift"
+  alt="An instance in the Portal marked drifted: its Deployment in production's eu-west slot has 3 replicas where its release applied 2, and its other three resources are unchanged."
+/>
+
+## Try it
+
+One command runs a complete Lembos on your laptop, installed the way an AWS install is, in an emulated AWS account,
+with Grafana alongside it:
+
+```bash
+git clone https://github.com/lembosproj/deploy && cd deploy
+aspire start
+```
+
+You need Docker with about 4 CPUs and 12 GiB to spare, the .NET 10 SDK and the Aspire CLI. Then
+[the walkthrough](/docs/walkthrough) takes you from an empty platform to a service released and wired to the database
+and cache its environment provides. For your own cluster, the Helm chart installs it: [Install](/docs/install).
+
+## What 1.0 promises
+
+From this release on, the published API contract, the chart's values and the platform's configuration change only in
+a major version. Every image is signed, with a provenance attestation and an SBOM.
+
+## What is next
+
+The plan is public. Lembos Enhancement Proposals in the repository say what is designed but not yet built, and LEP 0001
+lists what was deferred and what would change that — for example a role granted for one team's subtree only, or audit
+entries kept past their retention.
+
+## Get involved
+
+The code is at [github.com/lembosproj/platform](https://github.com/lembosproj/platform). Issues and ideas are welcome;
+small fixes need no issue first, and larger changes start as a Lembos Enhancement Proposal. The
+[contributing guide](https://github.com/lembosproj/platform/blob/main/CONTRIBUTING.md) says how.

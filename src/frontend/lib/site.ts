@@ -28,6 +28,7 @@ export const nav = [
   { href: "/#capabilities", label: "Capabilities" },
   { href: "/#how-it-is-used", label: "How it is used" },
   { href: "/docs", label: "Docs" },
+  { href: "/blog", label: "Blog" },
 ] as const
 
 export const docsLinks = [
