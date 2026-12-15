@@ -1,6 +1,7 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Public_Sans, Roboto } from "next/font/google"
+import Script from "next/script"
 
 import { RootProvider } from "fumadocs-ui/provider/next"
 
@@ -124,6 +125,19 @@ export default function RootLayout({
         >
           {children}
         </RootProvider>
+        {/* Cloudflare Web Analytics: no cookies, so no consent banner. Loaded on the site's own host only, so local
+            builds and the tests, which serve it from localhost, neither count as visits nor depend on the network. */}
+        {site.analyticsToken && (
+          <Script id="web-analytics" strategy="afterInteractive">
+            {`if (location.hostname === ${JSON.stringify(site.domain)}) {
+  const beacon = document.createElement("script")
+  beacon.type = "module"
+  beacon.src = "https://static.cloudflareinsights.com/beacon.min.js"
+  beacon.dataset.cfBeacon = ${JSON.stringify(JSON.stringify({ token: site.analyticsToken }))}
+  document.body.appendChild(beacon)
+}`}
+          </Script>
+        )}
       </body>
     </html>
   )

@@ -19,6 +19,8 @@ export const site = {
   // The platform release the latest chart installs, as the banner announces it — fetched from the deploy
   // repository's releases before every build (tools/release.mjs), so nobody bumps it. Null before the first.
   release: releases.latest?.platform ?? null,
+  // Cloudflare Web Analytics' site token: public, since every page carries it. Null loads nothing.
+  analyticsToken: "64998373810342deb571eb5b3897b58c" as string | null,
 } as const
 
 /** Section links on the landing page, then the docs. */
