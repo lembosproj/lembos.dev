@@ -3,7 +3,7 @@
   "private": true,
   "description": "Root of the workspace: every script runs the site in src/frontend.",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.15"
   },
   "scripts": {
     "dev": "pnpm --filter frontend dev",

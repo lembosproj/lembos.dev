@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.15"
   },
   "scripts": {
     "dev": "node tools/release.mjs && next dev",
@@ -20,7 +20,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fumadocs-core": "16.20.4",
-    "fumadocs-mdx": "15.6.6",
+    "fumadocs-mdx": "16.1.1",
     "fumadocs-ui": "16.20.4",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",

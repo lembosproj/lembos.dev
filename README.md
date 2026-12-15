@@ -37,9 +37,9 @@ pnpm dev          # the site alone, at http://localhost:3000
 pnpm build        # the static export, into src/frontend/dist/
 ```
 
-pnpm runs every script under Node 22.12 (`pnpm-workspace.yaml`), downloading
-it if needed — Fumadocs' build loaders are ES modules that Next loads with
-`require()`, which older Node cannot do.
+pnpm runs every script under Node 22.23.5 (`pnpm-workspace.yaml`), downloading
+it if needed — Fumadocs' build loaders need `module.registerHooks`, which
+Node has from 22.15.
 
 ## Testing
 
