@@ -101,9 +101,8 @@ This is the cart service the Northwind sample has. With the sample on, it is als
 goes from the sandbox to production one stage at a time.
 
 <Callout title="Calling it">
-  The service is published at `http://cart-service-default.sandbox.northwind.dev.localhost:4480`. The emulated account's
-  load balancers do not route to it yet ([floci#10361](https://github.com/floci-io/floci/issues/10361)). In a real
-  account, that address answers.
+  The service answers at `http://cart-service-default.sandbox.northwind.dev.localhost:4480`, through the load balancer
+  the emulated account gave its Ingress. Its `/dependencies` says whether it reaches the cache it is bound to.
 </Callout>
 
 ## Next

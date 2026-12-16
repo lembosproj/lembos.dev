@@ -125,10 +125,10 @@ open an environment, resource or component and deploy it. Each environment is an
 give Docker more memory if you build more than one.
 
 <Callout title="Reaching what the sample deploys">
-  The services the sample deploys are published at
-  `http://<component>-<slot>.<environment>.northwind.dev.localhost:4480`. Floci does not route a load balancer to
-  them yet ([floci#10361](https://github.com/floci-io/floci/issues/10361)), so until it does, look at them inside
-  their cluster instead.
+  The services the sample deploys answer at
+  `http://<component>-<slot>.<environment>.northwind.dev.localhost:4480`, through the load balancer the emulated
+  account gives each one, as EKS Auto Mode does. Each sample service's `/dependencies` says whether it reaches what
+  it is bound to, such as its database or cache.
 </Callout>
 
 ## Clean up
