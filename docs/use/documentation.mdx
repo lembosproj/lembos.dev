@@ -22,8 +22,13 @@ a blueprint's source is. Without one, the read fails and says why.
 
 ## When it is read
 
-Lembos reads the folder when you save where it is, and when somebody chooses **Read again**. A push to the repository
-does not update it on its own.
+Lembos reads the folder:
+
+- when you save where it is;
+- when somebody chooses **Read again**;
+- when a pipeline tells it that a push changed the folder. Add the
+  [`refresh-documentation` step](/docs/use/ci#refresh-documentation-after-a-push) to the repository's pipeline, and a
+  merge shows here without anyone asking. Without the step, a push does not update the tab on its own.
 
 The tab shows one commit, whole. A read that fails says why, and the documentation read before stays.
 

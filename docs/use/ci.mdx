@@ -1,6 +1,6 @@
 ---
 title: Publish from CI
-description: Register every build your pipeline pushes as an artifact of its component, with its provenance.
+description: Register every build your pipeline pushes as an artifact of its component, and refresh the documentation a push changed.
 ---
 
 A component ships **artifacts**: the builds a release carries from environment to environment. The platform
@@ -19,6 +19,10 @@ same program:
 | Azure Pipelines | [the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lembos.pipeline-tasks) | `LembosPublishArtifact@1`                               |
 
 Any other CI system can make the same call to the API; see [The call itself](#the-call-itself).
+
+A second step tells the platform which files a push changed, so that it reads the documentation in them again. It
+uses the same service account and settings; see
+[Refresh documentation after a push](#refresh-documentation-after-a-push).
 
 ## 1. Get a service account
 
@@ -218,6 +222,97 @@ no .NET or other setup.
   GitHub and Azure Pipelines as an error on the run's summary too: a missing permission, a group the
   account does not reach, an unknown component, or a digest that is not one.
 
+## Refresh documentation after a push
+
+An entity's [documentation](/docs/use/documentation) is read from a folder of its team's repository. With this
+step in that repository's pipeline, a merge shows in the **Docs** tab within minutes, and nobody has to press
+**Read again**. The step needs platform 1.3.0 or later.
+
+<Tabs groupId="ci" persist items={["GitHub Actions", "GitLab", "Azure Pipelines"]}>
+<Tab value="GitHub Actions">
+
+```yaml
+on:
+  push:
+    branches: [main]
+
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: lembosproj/lembos-action@v{{platformVersion}}
+        with:
+          command: refresh-documentation
+          client-id: ${{ secrets.LEMBOS_CLIENT_ID }}
+          private-key: ${{ secrets.LEMBOS_PRIVATE_KEY }}
+          identity-url: ${{ vars.LEMBOS_IDENTITY_URL }}
+          orchestrator-url: ${{ vars.LEMBOS_ORCHESTRATOR_URL }}
+```
+
+`fetch-depth: 0` lets the action compare the commit before the push with the one after. The default checkout
+holds only the last commit, and the action then cannot tell which files changed.
+
+</Tab>
+<Tab value="GitLab">
+
+```yaml
+include:
+  - component: gitlab.com/lembosproj/ci/refresh-documentation@{{platformVersion}}
+
+refresh-documentation:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+```
+
+GitLab fetches the last 20 commits unless the project says otherwise, which holds most pushes. Set
+`GIT_DEPTH: 0` on the job where pushes are longer. GitLab also cancels a running pipeline for a newer push by
+default; `workflow: auto_cancel: on_new_commit: none` keeps it, so that no push is missed.
+
+</Tab>
+<Tab value="Azure Pipelines">
+
+```yaml
+trigger:
+  branches:
+    include: [main]
+
+variables:
+  - group: lembos
+
+steps:
+  - task: LembosRefreshDocumentation@1
+```
+
+Azure Pipelines does not say which commit was there before a push, so the task reads again everything that
+comes from the branch. To read less, give it `changedFiles`, one path per line from the repository's root.
+
+</Tab>
+</Tabs>
+
+The step names no entity. Lembos reads a source again when it names the repository and the branch or tag that was
+pushed, and its folder holds a file the push changed:
+
+| The push                                                     | Lembos reads again                               |
+|--------------------------------------------------------------|--------------------------------------------------|
+| Changes files in one or more documentation folders           | Each source whose folder holds one of them, once |
+| Changes no file in any documentation folder                  | Nothing; the step says so and succeeds           |
+| Has changed files the step cannot tell, as on a first push   | Every source on that repository and branch       |
+| Is to a repository or branch no documentation is read from   | Nothing; the step says so and succeeds           |
+
+The account needs the permission `catalog:documentation:refresh`, which **Maintainer** holds. It needs no reach
+over the entities' owners, because one repository often serves several teams.
+
+<Callout type="warn">
+Each run tells only its own push. When a run fails or is cancelled, what that push changed is not read until you
+run it again or press **Read again** in the Docs tab.
+</Callout>
+
+If the documentation names the repository by another address than the pipeline does, give that address as
+`repository`. HTTPS and SSH addresses of one repository count as the same, except on Azure Repos.
+
 ## The call itself
 
 Without a ready-made step, a pipeline [obtains a token](/docs/use/access#obtaining-a-token) for the account
@@ -254,3 +349,24 @@ payload's `errors` too: `ValidationError` names the fields to fix, `RuleViolatio
 
 `ownerId` may be left out; the artifact then belongs to the component's owner. To go from a name to an id,
 ask `componentByName(name: "ordering/order-api") { id }` first.
+
+To refresh documentation, send `refreshDocumentationOnPush` in the same way. Its answer counts the reads it asked
+for, and zero is not a refusal:
+
+```graphql
+mutation {
+  refreshDocumentationOnPush(input: {
+    repository: "https://github.com/acme/payments"
+    ref: "main"
+    changedPaths: ["docs/runbook.md"]
+  }) {
+    reads
+    errors {
+      __typename
+      ... on Error { message }
+    }
+  }
+}
+```
+
+Without `changedPaths`, every source on that repository and ref is read.
