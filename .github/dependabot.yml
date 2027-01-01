@@ -9,9 +9,19 @@ updates:
       # Minor and patch releases together: one pull request a week rather than one per package. A major
       # still comes alone, because it is the kind that needs reading — Next 15 → 16 needed Tailwind 4.
       site:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "fumadocs-core"
+          - "fumadocs-ui"
         update-types:
           - minor
           - patch
+      # Always together, majors too: each fumadocs-ui takes only the fumadocs-core of its own version.
+      fumadocs:
+        patterns:
+          - "fumadocs-core"
+          - "fumadocs-ui"
     ignore:
       # The types describe the Node the site runs on — 22, pinned in pnpm-workspace.yaml and the deploy
       # workflow. A newer major would offer APIs that Node 22 does not have; move it with the runtime.
