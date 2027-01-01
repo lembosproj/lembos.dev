@@ -1,5 +1,7 @@
 # lembos.dev
 
+[![Deploy](https://github.com/lembosproj/lembos.dev/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/lembosproj/lembos.dev/actions/workflows/deploy.yml)
+
 The Lembos website and its documentation: a static Next.js site with
 [Fumadocs](https://fumadocs.dev) under `/docs`, exported and published to GitHub
 Pages by [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
