@@ -32,6 +32,12 @@ is gone.
 
 <Screenshot name="environment-prod" ratio={1.5} alt="A production environment split into eu-north and eu-west slots, each healthy and up to date with what was asked for." />
 
+### Bringing a torn-down environment back
+
+An environment that was torn down says so at the top of its page, and offers **Rebuild**. It builds the landing zone and
+every slot the teardown took, as one run. Publishing a new version over a torn-down environment builds nothing by
+itself: choose **Publish and rebuild** to have the new version built.
+
 ## Placement rules
 
 A **placement rule** says which workloads may go into which environments — and, optionally, into which
@@ -49,5 +55,8 @@ should be running and what it was last seen running. Its page says whether it is
 what it is asked to run — and whether a drift check found it **drifted**: changed outside Lembos. One whose run is
 under way reads as being created, updated, torn down or checked, linked to that run. A teardown that stopped before it
 finished says so, and offers **Tear down again**.
+
+A teardown waits out the grace period of what it removes, unless nothing was ever built there. Whoever may tear it down
+can **skip the grace**, with a reason the audit log keeps. Policies still decide whether it may be destroyed.
 
 <Screenshot name="instances" ratio={2.3} alt="The instances: each component and resource in each environment and slot, with its lifecycle, state and health." />
