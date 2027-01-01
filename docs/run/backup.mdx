@@ -5,13 +5,13 @@ description: Back up an installation that runs the simple PostgreSQL and Redis, 
 
 An installation keeps its state in five places. A backup needs all of them, taken while nothing writes:
 
-| What                              | Why it matters                                                              |
-|-----------------------------------|-----------------------------------------------------------------------------|
-| PostgreSQL                        | Every service's database, and Temporal's workflows                          |
-| Redis                             | The Portal's key ring: without it, everyone is signed out                   |
-| The Secrets Helm does not make    | The setup job's keys and passwords, and those you made by hand              |
-| The Orchestrator's transcripts    | Each run's output, on its own volume or in a bucket                         |
-| The values                        | What the chart is installed with                                            |
+| What                           | Why it matters                                                                |
+|--------------------------------|-------------------------------------------------------------------------------|
+| PostgreSQL                     | Every service's database, and Temporal's workflows                            |
+| Redis                          | The Portal's key ring: without it, everyone is signed out                     |
+| The Secrets Helm does not make | The setup job's keys and passwords, and those you made by hand                |
+| The Orchestrator's transcripts | Each run's output and the catalog's documentation, on a volume or in a bucket |
+| The values                     | What the chart is installed with                                              |
 
 The script below covers one setup only: the simple PostgreSQL, the simple Redis, and transcripts on the
 Orchestrator's volume (`<release>-orchestrator-transcripts`). It stops at once when the simple PostgreSQL or Redis is

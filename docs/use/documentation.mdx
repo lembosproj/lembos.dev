@@ -1,0 +1,67 @@
+---
+title: Documentation
+description: Show the Markdown your team keeps in its repository beside what it describes, and search it.
+---
+
+Runbooks, design notes and configuration guides usually live as Markdown in a team's repository, reviewed with the
+code. Lembos shows them where people look for them: in the **Docs** tab of a business domain, software system,
+component, API, resource or [blueprint](/docs/use/golden-paths). Nobody writes them twice.
+
+## Say where it is
+
+Open the **Docs** tab and give three things:
+
+- **Repository** — its address, as you would clone it, such as `https://github.com/acme/payments`.
+- **Branch or tag** — what to read from it.
+- **Folder** — where the Markdown is, from the repository's root. Leave it empty for the root.
+
+**Save and read** keeps them and reads the folder. Anyone who may edit the entry can set this.
+
+A private repository is opened with the [credential](/docs/use/golden-paths#credentials) whose addresses cover it, as
+a blueprint's source is. Without one, the read fails and says why.
+
+## When it is read
+
+Lembos reads the folder when you save where it is, and when somebody chooses **Read again**. A push to the repository
+does not update it on its own.
+
+The tab shows one commit, whole. A read that fails says why, and the documentation read before stays.
+
+## What a page shows
+
+The folder's `index.md` is the first page, or its `README.md` where there is none. The other pages follow by path, so
+names such as `01-setup.md` and `02-operate.md` set their order. A page's title is its first heading.
+
+| In the Markdown                                    | In the Docs tab                                                 |
+|----------------------------------------------------|-----------------------------------------------------------------|
+| Tables, task lists and GitHub alerts (`> [!NOTE]`) | Shown as GitHub shows them                                      |
+| A `mermaid` code block                             | Drawn as a diagram, which opens larger                          |
+| Any other code block                               | Shown with its language's colours                               |
+| A link to another page of the folder               | Opens that page in the tab                                      |
+| An image in the folder                             | Shown                                                           |
+| An image from another website                      | Its description, so a page cannot make your browser call a host |
+| HTML                                               | Shown as text, so a page cannot run code in your browser        |
+
+## Search
+
+**Ctrl K** (**Cmd K** on a Mac) searches the documentation of everything you may read, with the names of what is in
+Lembos. A Docs tab has a search of its own, for its pages alone. A result opens the page at the heading it was found
+under, with the words marked.
+
+Words match their other forms, so `deploy` finds *deploying*. Put a phrase in quotes to find its words together, and a
+`-` before a word to leave out what has it.
+
+## Limits
+
+A folder over any of these is not read, and the read names the limit:
+
+| Limit                        | Unless changed |
+|------------------------------|----------------|
+| Markdown pages in the folder | 500            |
+| One page                     | 2 MB           |
+| One image                    | 5 MB           |
+| Pages and images together    | 50 MB          |
+
+Whoever installs Lembos changes them in the chart's values, under `platform.documentation`. `searchLanguage` there is
+the language documentation is searched in: `english` unless changed, another such as `german` or `french`, or `simple`
+to match words only as they are written, for documentation in several languages.
