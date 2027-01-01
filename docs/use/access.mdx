@@ -187,14 +187,30 @@ account or somebody's script alike:
 | Budget          | Per minute, by default                                          | Chart value                              |
 |-----------------|-----------------------------------------------------------------|------------------------------------------|
 | Query cost      | 300,000, summed from each query's cost; a query is at least 100 | `orchestrator.rateLimit.queryCost`       |
+| An agent's cost | 150,000, for each person an [AI agent](#ai-agents) acts for     | `orchestrator.rateLimit.agentQueryCost`  |
 | Changes         | 120, one per mutation field in a request                        | `orchestrator.rateLimit.mutations`       |
 | Unauthenticated | 60 requests from one address that are answered `401`            | `orchestrator.rateLimit.unauthenticated` |
 
 Over one, a request is refused with the error code `RATE_LIMITED` and a `retryAfter` in seconds, and over
 HTTP with a `429` and a `Retry-After`; a request sent as `application/json` gets the same error with a
 `200`. Each replica of the Orchestrator counts for itself. The Portal and the platform's own accounts are not
-budgeted, and an operator can leave an integration they trust out by its client id, in
-`orchestrator.rateLimit.exemptClients`.
+budgeted, except the account AI agents act through. An operator can leave an integration they trust out by its
+client id, in `orchestrator.rateLimit.exemptClients`.
+
+### AI agents
+
+An AI agent acts for a person, through the platform's **AI Agent Runner** account, which can do nothing on its own:
+
+- **It reads and changes nothing.** The account holds the Viewer role, so an agent sees what its person may see and is
+  refused every change, even for an Administrator.
+- **It has a budget of its own** for each person it acts for, so it never uses up what that person's scripts need.
+
+The [audit log](/docs/use/governance#the-audit-log) names both a person and the account that acted for them, so what was
+done for somebody is never read as done by them.
+
+No AI tool can be connected through this account yet. A tool that [signs in as
+you](#signing-in-from-a-tool-as-yourself) is not an agent to Lembos: it holds your roles, and can change whatever you
+can.
 
 ### Signing in from a tool as yourself
 

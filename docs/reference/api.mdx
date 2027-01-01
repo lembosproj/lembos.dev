@@ -80,11 +80,42 @@ nor skips one. A page holds at most 50 rows, and 25 when you name no size; a lar
 `pageInfo.forwardCursors` and `backwardCursors` give the cursors of up to five pages either way, which is enough for
 a numbered pager.
 
+## An overview in one query
+
+To learn where something stands, ask `componentOverview` or `resourceOverview` instead of joining several lists. One
+answer says what it is, who owns it, every place it runs and its five newest pieces of work:
+
+```graphql
+query Overview($id: UUID!) {
+  componentOverview(id: $id) {
+    name
+    lifecycle
+    owner { name }
+    placements {
+      environment { name }
+      slotName
+      specVersionTag
+      health
+      isOutOfDate
+      hasDrifted
+    }
+    recentWork { title status createdAt }
+  }
+}
+```
+
+`placements` is complete and has no pages: a place that is not in it does not have this component or resource. Each
+part needs its own read permission, as it does everywhere else.
+
+`documentationPageText` answers one page of an entity's [documentation](/docs/use/documentation) as Markdown, with the
+commit it was read at, so a script can say where its answer is from. `searchDocumentation` finds the page.
+
 ## Limits
 
 - **Size.** A request is refused before it runs when its cost passes 5,000 or it nests deeper than 16. Every list is
   priced at a full page, so a list inside a list is refused: ask for the inner list per row in a second request.
-- **Rate.** A service account has windows: one for the cost of its queries and one for its mutations. A request
-  over a window is refused with `RATE_LIMITED`, which says when to retry, with `retryAfter` in seconds in the
-  `extensions`. A client asking for `application/graphql-response+json` also gets HTTP `429` with `Retry-After`.
-  The operator of an installation sets the windows, and can exempt a client they have sized.
+- **Rate.** Every caller outside the platform has [windows](/docs/use/access#obtaining-a-token): one for the cost of
+  its queries and one for its mutations. An AI agent has its own, apart from its person's. A request over a window is
+  refused with `RATE_LIMITED`, which says when to retry, with `retryAfter` in seconds in the `extensions`. A client
+  asking for `application/graphql-response+json` also gets HTTP `429` with `Retry-After`. The operator of an
+  installation sets the windows, and can exempt a client they have sized.
